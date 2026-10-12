@@ -4,14 +4,18 @@ editor_options:
     wrap: 72
 ---
 
-# PHAR305-27-_FinalProject
+# PHAR305-27-\_FinalProject
 
-Please have R, RStudio, and the required R packages installed **before the start of the PHAR 305 R tutorial**.
+Please have R, RStudio, and the required R packages installed **before
+the start of the PHAR 305 R tutorial**.
 
-For more detailed installation and troubleshooting instructions, see the UBC MDS installation guides:
+For more detailed installation and troubleshooting instructions, see the
+UBC MDS installation guides:
 
-- **Mac users:** [UBC MDS Installation Guide (macOS)](https://ubc-mds.github.io/resources_pages/install_ds_stack_mac/#r-xquartz-and-rstudio)
-- **Windows users:** [UBC MDS Installation Guide (Windows)](https://ubc-mds.github.io/resources_pages/install_ds_stack_windows/#r-rtools-and-rstudio)
+-   **Mac users:** [UBC MDS Installation Guide
+    (macOS)](https://ubc-mds.github.io/resources_pages/install_ds_stack_mac/#r-xquartz-and-rstudio)
+-   **Windows users:** [UBC MDS Installation Guide
+    (Windows)](https://ubc-mds.github.io/resources_pages/install_ds_stack_windows/#r-rtools-and-rstudio)
 
 ## 1. Installation (Mac)
 
@@ -24,12 +28,14 @@ Download and install R from [CRAN](https://cran.r-project.org/).
 After installing R, download RStudio Desktop from the [Posit
 RStudio](https://posit.co/download/rstudio-desktop/) download page.
 
-Select the installer appropriate for your operating system and complete
-the installation using the default settings.
+Under **Direct Downloads (Open Source)**:
 
-Once installed, open RStudio to confirm that it launches successfully.
+1.  **Find macOS 14+ and click the `.dmg` download link.**
+2.  Open the downloaded `.dmg` file and drag RStudio into your
+    Applications folder.
+3.  Open RStudio to confirm that it launches successfully.
 
-<img src="https://github.com/user-attachments/assets/964264d0-12cc-4f07-8853-307994bb6de0" alt="Screenshot 2026-09-25 at 11 25 01" width="1470" height="956"/>
+![Mac RStudio Screenshot](images/Mac%20R%20Studio%20screenshot.png)
 
 ## 1c. Installing and Loading R Packages
 
@@ -50,91 +56,119 @@ library(knitr)
 
 -   You only need to install a package once, but you need to load it
     each time you start a new R session.
-    
-    
+
 ## 2. Installation (Windows)
 
 ## 2a. Install R
 
-Download and install R for Windows from [CRAN](https://cran.r-project.org/bin/windows/base/).
+Download and install R for Windows from
+[CRAN](https://cran.r-project.org/bin/windows/base/).
 
 ## 2b. Install RStudio
 
-After installing R, download RStudio Desktop from the [Posit RStudio](https://posit.co/download/rstudio-desktop/) download page.
+After installing R, download RStudio Desktop from the [Posit
+RStudio](https://posit.co/download/rstudio-desktop/) download page.
 
-Select the **Windows installer (.exe)** and complete the installation using the default settings.
+Under **Direct Downloads (Open Source)**:
 
-Once installed, open RStudio to confirm that it launches successfully.
+1.  **Find Windows 11 and click the `.exe` download link.**
+2.  Open the downloaded `.exe` file and follow the installation
+    instructions using the default settings.
+3.  Open RStudio to confirm that it launches successfully.
+
+![Windows RStudio
+Screenshot](images/Window%20R%20Studio%20screenshot.png)
 
 ## 2c. Installing and Loading R Packages
 
 Install the required packages once:
 
-```r
+``` r
 install.packages(c("tidyverse", "broom", "knitr"))
 ```
 
 Then load them at the beginning of each R session:
 
-```r
+``` r
 # Load required packages
 library(tidyverse)
 library(broom)
 library(knitr)
 ```
 
-- You only need to install a package once, but you need to load it each time you start a new R session.
+-   You only need to install a package once, but you need to load it
+    each time you start a new R session.
 
 ## 3. Troubleshooting
 
-### 1. Package not installed
+For more detailed installation and troubleshooting instructions, see the
+[Posit RStudio Troubleshooting
+Guide](https://support.posit.co/hc/en-us/articles/200488498-Troubleshooting-Guide-Using-the-RStudio-IDE)
 
-If R says that a package is missing, install it first:
+### 3a. RStudio Will Not Start
+
+If RStudio fails to open or cannot detect R:
+
+1.  Confirm that R is installed on your computer.
+2.  Check that you downloaded the correct RStudio version for your
+    operating system.
+3.  **Windows users:** Hold `Ctrl` while opening RStudio to select an
+    installed version of R.
+4.  Restart RStudio and try again.
+
+### 3b. Problems Installing or Loading R Packages
+
+If you cannot install packages such as `tidyverse`, `broom`, or `knitr`:
+
+1.  Confirm that the package name is spelled correctly.
+2.  Make sure your R version is compatible with the package.
+3.  Restart RStudio and try installing the required packages again using
+    the instructions in the Installation section.
+
+### 3c. Dataset or File Not Found
+
+If R cannot locate your dataset or project files:
+
+1.  Confirm that the file is saved in the correct project folder.
+2.  Check that the file name and extension (`.csv`) match the name used
+    in your code.
+3.  Make sure the file path in your code points to the correct location.
+
+If the problem continues, you can use:
 
 ``` r
-install.packages("package_name")
+getwd()       # Shows the folder R is currently working in
+list.files()  # Shows the files in that folder
 ```
 
-Then load it using:
+### 3d. R Code Is Not Working
+
+If your R code produces an error or does not run as expected:
+
+1.  Check for spelling mistakes, missing brackets, or incorrect variable
+    names.
+2.  Confirm that the required packages have been loaded:
 
 ``` r
-library(package_name)
+library(tidyverse)
+library(broom)
+library(knitr)
 ```
 
-### 2. "Object not found"
+3.  Read the error message displayed in the **Console** to help identify
+    the problem.
 
-Check that: - the dataset or object has already been created - the
-variable name is spelled correctly - the earlier code chunks have been
-run
-
-You can check the variable names using:
-
-``` r
-names(data)
-```
-
-### 3. Dataset or file not found
-
-Check that: - the file is saved in the correct project folder - the file
-name matches the name used in your code - you are not using an outdated
-file path from another computer or folder
-
-### 4. R Markdown will not knit
-
-Try: - restarting R using `Session > Restart R` - running the document
-again from the beginning - checking that all required packages are
-loaded in the `.Rmd` file - checking that all datasets are loaded within
-the `.Rmd` file - reading the error message to identify the code chunk
-where knitting stopped
-
-## 2. Rename and Knit the Final Project
+## 4. Rename and Knit the Final Project
 
 Before submitting, rename your R Markdown file using the following
 format: `lastname_firstname_PHAR305_finalproject.Rmd`
 
-Then, after completing your coding and interpretation:
-<img src="https://github.com/user-attachments/assets/6e960dea-d744-4f18-9d33-c05d87efc6a3" alt="Screenshot 2026-09-25 at 11 55 45" width="986" height="266"/>
+After completing your R code and written interpretations:
 
-1.  Click **Knit** at the top of RStudio
-2.  Select **Knit to HTML**
-3.  Confirm that the `.html` file is created successfully
+1.  Click **Knit** at the top of RStudio.
+2.  Select **Knit to HTML**.
+3.  Confirm that the `.html` file is generated successfully.
+4.  Open the HTML file and check that your code, results, figures, and
+    interpretations appear correctly.
+
+![Knit RStudio Screenshot](Images/Knit%20R%20Studio%20screenshot.png)
