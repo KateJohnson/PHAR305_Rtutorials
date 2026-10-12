@@ -23,7 +23,7 @@ Under **Direct Downloads (Open Source)**:
 2.  Open the downloaded `.dmg` file and drag RStudio into your Applications folder.
 3.  Open RStudio to confirm that it launches successfully.
 
-![Mac RStudio Screenshot](images/Mac%20R%20Studio%20screenshot.png)
+![Mac RStudio Screenshot](images/Mac%20R%20Studio%20screenshot)
 
 ## 1c. Installing and Loading R Packages
 
@@ -60,7 +60,7 @@ Under **Direct Downloads (Open Source)**:
 2.  Open the downloaded `.exe` file and follow the installation instructions using the default settings.
 3.  Open RStudio to confirm that it launches successfully.
 
-![Windows RStudio Screenshot](images/Window%20R%20Studio%20screenshot.png)
+![Windows RStudio Screenshot](images/Window%20R%20Studio%20screenshot)
 
 ## 2c. Installing and Loading R Packages
 
