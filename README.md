@@ -1,6 +1,6 @@
 # PHAR305 R Tutorials
 
-Please have R, RStudio, and the required R packages installed **before the start of the PHAR 305 R tutorial**.
+Please have R, RStudio installed **before the start of the PHAR 305 R tutorials**.
 
 You need to install **two** programs:
 
@@ -25,6 +25,9 @@ For more detailed installation and troubleshooting instructions, see the UBC MDS
 3.  Download the latest version of R that matches your Mac:
     -   **Apple Silicon:** the file ending in **`-arm64.pkg`**
     -   **Intel:** the file ending in **`-x86_64.pkg`**
+
+    ![CRAN download links for R on Mac: the arm64 file for Apple Silicon Macs and the x86_64 file for Intel Macs](Images/R_Mac_install.png)
+
 4.  Open the downloaded `.pkg` file and follow the installation instructions using the default settings.
 
 ### 1b. Install RStudio
