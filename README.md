@@ -1,4 +1,4 @@
-# PHAR305-27-\_FinalProject
+# PHAR305 R Tutorials
 
 Please have R, RStudio, and the required R packages installed **before the start of the PHAR 305 R tutorial**.
 
@@ -131,16 +131,3 @@ library(knitr)
 ```
 
 3.  Read the error message displayed in the **Console** to help identify the problem.
-
-## 4. Rename and Knit the Final Project
-
-Before submitting, rename your R Markdown file using the following format: `lastname_firstname_PHAR305_finalproject.Rmd`
-
-After completing your R code and written interpretations:
-
-1.  Click **Knit** at the top of RStudio.
-2.  Select **Knit to HTML**.
-3.  Confirm that the `.html` file is generated successfully.
-4.  Open the HTML file and check that your code, results, figures, and interpretations appear correctly.
-
-![Knit RStudio Screenshot](Images/Knit%20R%20Studio%20screenshot.png)
