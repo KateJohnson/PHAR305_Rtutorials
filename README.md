@@ -113,6 +113,8 @@ Next, go to [Section 3](#3-installing-and-loading-r-packages-all-users) to insta
 
 Open **RStudio**. The **Console** pane is on the left side of the window (bottom-left if you have a script open). It shows a `>` prompt. To run a line of code, click in the Console, paste or type the code, and press **Enter**.
 
+![RStudio window with four labelled panes: Script Editor (top-left), Environment (top-right), Console with the > prompt (bottom-left), and Files / Plots / Packages (bottom-right)](Images/RStudio_Console.png)
+
 ### 3b. Check Your R Version
 
 Paste this into the Console and press **Enter**:
@@ -123,13 +125,24 @@ R.version.string
 
 You should see `R version 4.4.0` or newer. If your version is older, reinstall R using the instructions above.
 
-### 3c. Install the Required Packages
+### 3c. Install R Packages
 
-Install the required packages **once**:
+Install these packages before the first tutorial:
 
 ``` r
-install.packages(c("tidyverse", "broom", "knitr", "rmarkdown"))
+install.packages(c("tidyverse", "rmarkdown", "knitr"))
 ```
+
+-   **tidyverse** is used in every tutorial.
+-   **rmarkdown** and **knitr** let RStudio run and render Quarto documents (`.qmd` files; see [Section 4a](#4a-quarto-documents-qmd)).
+
+Some tutorials also use other packages. These are listed at the **top of each tutorial file**. Install them the same way. For example, if a tutorial needs the `broom` package:
+
+``` r
+install.packages("broom")
+```
+
+You only need to install each package **once** on your computer.
 
 -   You need an internet connection. The installation can take **5–10 minutes**, so let it finish. You can start typing again when the `>` prompt reappears at the bottom of the Console.
 -   If you are asked **"Would you like to use a personal library instead?"**, type `yes` and press **Enter**.
@@ -138,24 +151,53 @@ install.packages(c("tidyverse", "broom", "knitr", "rmarkdown"))
 
 ### 3d. Load the Packages
 
-Load the packages at the beginning of **each** R session:
+Packages must be loaded at the beginning of **each** R session. Each tutorial file starts with the `library()` lines it needs, for example:
 
 ``` r
 # Load required packages
 library(tidyverse)
 library(broom)
-library(knitr)
 ```
 
 -   You only need to install a package once, but you need to load it each time you start a new R session.
 -   When you load `tidyverse`, it prints a list of attached packages and a **"Conflicts"** section. **This is normal** and means it loaded successfully.
--   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 4b](#4b-problems-installing-or-loading-r-packages).
+-   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 5b](#5b-problems-installing-or-loading-r-packages).
 
-## 4. Troubleshooting
+## 4. File Types Used in the Tutorials
+
+The tutorial files will use one or both of these file types. You can open either type in RStudio with **File** → **Open File**, or by clicking the file in the **Files** pane.
+
+### 4a. Quarto Documents (`.qmd`)
+
+A Quarto document combines **written text** and **R code** in one file. It is useful for tutorials because the instructions, code and results appear together.
+
+-   The R code is inside **code chunks**, which are grey boxes that start with ```` ```{r} ```` and end with ```` ``` ````. Everything outside a chunk is ordinary text.
+-   To run a whole chunk, click the green **▶ (Run Current Chunk)** button at the top-right of the chunk. The results appear directly below the chunk.
+-   To run a single line, click on that line and press **Ctrl + Enter** (Windows) or **Cmd + Return** (Mac).
+-   To turn the whole document into a formatted web page (`.html`), click **Render** at the top of the editor.
+-   The **Source** and **Visual** buttons at the top-left of the editor switch between viewing the raw file and a formatted, word-processor-style view. Either view is fine to use.
+
+Quarto is included with RStudio, so you do not need to install it separately. It also needs the `rmarkdown` and `knitr` packages, which you installed in [Section 3c](#3c-install-r-packages). If RStudio asks to install them, click **Yes**.
+
+### 4b. R Scripts (`.R`)
+
+An R script contains **only R code**. Any notes in the file are written as comments, which start with `#` and are ignored when the code runs.
+
+-   To run a single line, click on that line and press **Ctrl + Enter** (Windows) or **Cmd + Return** (Mac).
+-   To run the whole script, click **Source** at the top of the editor.
+-   Results appear in the **Console**, and any plots appear in the **Plots** pane.
+
+### 4c. Other Files You May See
+
+-   **`.csv`:** a data file (a spreadsheet saved as plain text). You load these into R with code; you do not need to open them yourself.
+-   **`.Rproj`:** an RStudio project file. Double-clicking it opens RStudio with the project folder set as the working folder, which helps R find the tutorial's data files.
+-   **`.html`:** the web page created when you render a Quarto document. Open it in your web browser.
+
+## 5. Troubleshooting
 
 For more detailed installation and troubleshooting instructions, see the [Posit RStudio Troubleshooting Guide](https://support.posit.co/hc/en-us/articles/200488498-Troubleshooting-Guide-Using-the-RStudio-IDE)
 
-### 4a. RStudio Will Not Start
+### 5a. RStudio Will Not Start
 
 If RStudio fails to open or cannot detect R:
 
@@ -165,16 +207,16 @@ If RStudio fails to open or cannot detect R:
 4.  **Windows users:** Hold `Ctrl` while opening RStudio to select an installed version of R.
 5.  Restart RStudio and try again.
 
-### 4b. Problems Installing or Loading R Packages
+### 5b. Problems Installing or Loading R Packages
 
-If you cannot install packages such as `tidyverse`, `broom`, or `knitr`:
+If you cannot install a package such as `tidyverse`:
 
 1.  Confirm that the package name is spelled correctly. Package names are case-sensitive.
 2.  Check your R version with `R.version.string` (see [Section 3b](#3b-check-your-r-version)). If it is older than 4.4.0, download and install the latest version of R from CRAN, then try again.
-3.  Restart RStudio and try installing the required packages again using the instructions in [Section 3c](#3c-install-the-required-packages).
+3.  Restart RStudio and try installing the required packages again using the instructions in [Section 3c](#3c-install-r-packages).
 4.  **Windows users:** Installation can fail if your Windows username contains **spaces or non-English characters**, or if your Documents folder is synced to **OneDrive**. If you see errors mentioning file paths or "lib is not writable", follow the fix in the [UBC MDS Installation Guide (Windows)](https://ubc-mds.github.io/resources_pages/install_ds_stack_windows/#r-rtools-and-rstudio), or ask a TA for help.
 
-### 4c. Dataset or File Not Found
+### 5c. Dataset or File Not Found
 
 If R cannot locate your dataset or project files:
 
@@ -190,17 +232,15 @@ getwd()       # Shows the folder R is currently working in
 list.files()  # Shows the files in that folder
 ```
 
-### 4d. R Code Is Not Working
+### 5d. R Code Is Not Working
 
 If your R code produces an error or does not run as expected:
 
 1.  Check for spelling mistakes, missing brackets, or incorrect variable names.
-2.  Confirm that the required packages have been loaded:
+2.  Confirm that you have run the `library()` lines at the top of the tutorial file, for example:
 
 ``` r
 library(tidyverse)
-library(broom)
-library(knitr)
 ```
 
 3.  Read the error message displayed in the **Console** to help identify the problem.
