@@ -1,0 +1,527 @@
+---
+title: "Tutorial 2: Describing Data and Simple Regression"
+subtitle: "PHAR 305: Introduction to Biostatistics"
+author: "Your Name"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+# Welcome
+
+In this tutorial you will:
+
+1.  Turn a clinical question into a **PICO** research question and load a dataset to answer it.
+2.  Calculate summary statistics for a **continuous** and a **categorical** variable.
+3.  Make simple plots of the outcome and the exposure.
+4.  Fit a **linear regression** model with one exposure and no other variables.
+5.  Interpret the effect estimate for the exposure.
+
+The **Supplemental** section at the end shows how to fit a **logistic** regression (odds ratio) and a **Poisson** regression (rate ratio).
+
+**Time:** about 60 minutes for Parts 1 to 5. The Supplemental section is optional. If you get stuck, check the **Troubleshooting** section of the README.
+
+**Packages used in this tutorial:** `tidyverse` and `broom`. If you have not installed `broom` yet, run `install.packages("broom")` in the Console first (see Section 3c of the README).
+
+**How to use this document:** As in Tutorial 1, click the green **Run Current Chunk** button at the top-right of a grey box to run it. Run the chunks **in order**, because later chunks use objects created in earlier ones. If you come back later, use **Run All Chunks Above** to catch up.
+
+# Part 1: The Research Question and the Data (about 10 minutes)
+
+## 1.1 Load the packages
+
+```{r}
+library(tidyverse)
+library(broom)
+```
+
+`broom` turns the output of a regression model into a tidy table, which makes the results easier to read.
+
+## 1.2 The research question (PICO)
+
+Many people with type 2 diabetes start on **metformin**. If their blood sugar is still too high, a second drug is added. Two common choices are an **SGLT2 inhibitor** (for example, empagliflozin) or a **DPP-4 inhibitor** (for example, sitagliptin).
+
+We can write the clinical question in **PICO** form:
+
+| PICO               | In this study                                                                    |
+|--------------------|----------------------------------------------------------------------------------|
+| **P**opulation     | Adults with type 2 diabetes adding a second drug to metformin                     |
+| **I**ntervention   | Starting an **SGLT2 inhibitor** (SGLT2i)                                          |
+| **C**omparison     | Starting a **DPP-4 inhibitor** (DPP-4i)                                           |
+| **O**utcome        | **HbA1c** (%) 12 months later                                                     |
+
+**Research question:** *Among adults with type 2 diabetes adding a second drug to metformin, is starting an SGLT2 inhibitor, compared with a DPP-4 inhibitor, associated with a different HbA1c at 12 months?*
+
+HbA1c measures average blood sugar over the past 2 to 3 months. **Lower is better.** A common treatment target is an HbA1c **below 7%**.
+
+In regression language, the drug group is the **exposure** (the "I" vs "C") and HbA1c at 12 months is the **outcome** (the "O").
+
+## 1.3 About the data
+
+The file `diabetes_cohort.csv` (in the `data` folder) contains **simulated** data from an **observational cohort** of 500 patients. Unlike the trial in Tutorial 1, patients were **not** randomized. Their doctors chose which drug to prescribe.
+
+| Column               | Description                                                     |
+|----------------------|-----------------------------------------------------------------|
+| `patient_id`         | Patient ID                                                      |
+| `drug`               | Drug started: `SGLT2i` or `DPP-4i`                              |
+| `age`                | Age in years                                                    |
+| `sex`                | `Female` or `Male`                                              |
+| `baseline_hba1c`     | HbA1c (%) when the drug was started                             |
+| `egfr`               | Kidney function (eGFR, mL/min/1.73m²) when the drug was started |
+| `prior_cvd`          | History of cardiovascular disease (`Yes`/`No`)                  |
+| `hba1c_12m`          | HbA1c (%) 12 months after starting the drug                     |
+| `followup_years`     | How long each patient was followed (years)                      |
+| `genital_infections` | Number of genital infections during follow-up                   |
+
+The last two columns are only used in the Supplemental section.
+
+The `data` folder also contains `simulate_diabetes_cohort.R`, the script used to create this simulated dataset. You do **not** need to run it.
+
+## 1.4 Read the data into R
+
+```{r}
+diab <- read_csv("data/diabetes_cohort.csv")
+glimpse(diab)
+```
+
+`diab` now appears in the **Environment** pane. It has 500 rows (patients) and 10 columns.
+
+## 1.5 Set the comparison group
+
+R treats `drug` as text (`chr`). By default, R puts text values in **alphabetical order** and uses the first one as the **reference** (comparison) group. Here that happens to be `DPP-4i`, which is what we want, but it is good practice to set it on purpose.
+
+The code below uses `mutate()` to change the `drug` column into a **factor** (R's name for a categorical variable) with `DPP-4i` listed first:
+
+```{r}
+diab <- diab |>
+  mutate(drug = factor(drug, levels = c("DPP-4i", "SGLT2i")))
+
+levels(diab$drug)
+```
+
+The symbol `|>` is called the **pipe**. Read it as "and then": take `diab`, *and then* change the `drug` column. You can type it with **Ctrl + Shift + M** (Windows) or **Cmd + Shift + M** (Mac).
+
+# Part 2: Summary Statistics (about 10 minutes)
+
+Before fitting any model, always describe your data. How you summarize a variable depends on its type:
+
+| Variable type   | Example in our data              | Summarize with                                       |
+|-----------------|----------------------------------|------------------------------------------------------|
+| **Continuous**  | `hba1c_12m`, `age`               | Mean and standard deviation (SD), or median and interquartile range (IQR) |
+| **Categorical** | `drug`, `sex`, `prior_cvd`       | Counts (n) and percentages (%)                       |
+
+## 2.1 A continuous variable: the outcome (HbA1c at 12 months)
+
+`summary()` gives the minimum, quartiles, median, mean and maximum:
+
+```{r}
+summary(diab$hba1c_12m)
+```
+
+We can also calculate the statistics we want one at a time:
+
+```{r}
+mean(diab$hba1c_12m)
+sd(diab$hba1c_12m)
+median(diab$hba1c_12m)
+IQR(diab$hba1c_12m)
+```
+
+`summarise()` collects several statistics into one table:
+
+```{r}
+diab |>
+  summarise(
+    n      = n(),
+    mean   = mean(hba1c_12m),
+    sd     = sd(hba1c_12m),
+    median = median(hba1c_12m),
+    q1     = quantile(hba1c_12m, 0.25),
+    q3     = quantile(hba1c_12m, 0.75)
+  )
+```
+
+The mean HbA1c at 12 months is **7.34%** (SD 0.88). The median is **7.3%** (IQR 6.7% to 7.9%). The mean and median are very close, which suggests the data are roughly **symmetric**.
+
+**Missing data:** These functions return `NA` if any value is missing. In real data, add `na.rm = TRUE`, for example `mean(diab$hba1c_12m, na.rm = TRUE)`. Our simulated data have no missing values.
+
+## 2.2 A categorical variable: the exposure (drug)
+
+For a categorical variable, we count how many patients are in each group. `count()` gives the counts, and `mutate()` adds a column for the percentage:
+
+```{r}
+diab |>
+  count(drug) |>
+  mutate(percent = n / sum(n) * 100)
+```
+
+**230** patients (46%) started a DPP-4i and **270** (54%) started an SGLT2i.
+
+## 2.3 The outcome in each exposure group
+
+Adding `group_by()` before `summarise()` calculates the statistics separately for each group:
+
+```{r}
+diab |>
+  group_by(drug) |>
+  summarise(
+    n    = n(),
+    mean = mean(hba1c_12m),
+    sd   = sd(hba1c_12m)
+  )
+```
+
+The mean HbA1c at 12 months is **7.48%** in the DPP-4i group and **7.22%** in the SGLT2i group. Keep these two numbers in mind for Part 4.
+
+## 2.4 Your turn
+
+**a)** Calculate the mean, SD, median and IQR of `age` (a continuous variable).
+
+```{r}
+# Write your code here
+
+```
+
+**b)** Calculate the number and percentage of patients with a history of cardiovascular disease, `prior_cvd` (a categorical variable).
+
+```{r}
+# Write your code here
+
+```
+
+**Solutions:**
+
+``` r
+# a) Age
+diab |>
+  summarise(
+    mean   = mean(age),
+    sd     = sd(age),
+    median = median(age),
+    iqr    = IQR(age)
+  )
+
+# b) Prior cardiovascular disease
+diab |>
+  count(prior_cvd) |>
+  mutate(percent = n / sum(n) * 100)
+```
+
+# Part 3: Visualize the Outcome and Exposure (about 10 minutes)
+
+We will use **ggplot2** (part of the tidyverse) to make plots. Every ggplot has three parts:
+
+1.  `ggplot(data, aes(...))`: the **data**, and which columns go on which **axis** (`aes` is short for "aesthetics").
+2.  `geom_...()`: the **type of plot**, for example a histogram or a bar chart.
+3.  `labs()`: the **labels** for the axes and title.
+
+The parts are joined with `+`. Plots appear below the chunk, or in the **Plots** pane if you run code in the Console.
+
+## 3.1 Histogram of a continuous variable
+
+A **histogram** shows the **distribution** of a continuous variable: its centre, spread, shape and any unusual values.
+
+```{r}
+ggplot(diab, aes(x = hba1c_12m)) +
+  geom_histogram(binwidth = 0.25, fill = "steelblue", colour = "white") +
+  labs(
+    x = "HbA1c at 12 months (%)",
+    y = "Number of patients",
+    title = "Distribution of HbA1c at 12 months"
+  )
+```
+
+The distribution is roughly **bell-shaped** (symmetric), centred near 7.3%, with no extreme values. `binwidth` sets how wide each bar is. Try changing it to `0.1` or `0.5` to see how the picture changes.
+
+## 3.2 Boxplot of a continuous variable
+
+A **boxplot** shows the median (thick line), the IQR (the box), and the range of most of the data (the whiskers). Points beyond the whiskers are possible outliers.
+
+```{r}
+ggplot(diab, aes(y = hba1c_12m)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(y = "HbA1c at 12 months (%)", title = "Boxplot of HbA1c at 12 months")
+```
+
+## 3.3 Bar chart of a categorical variable
+
+A **bar chart** shows the number of patients in each category.
+
+```{r}
+ggplot(diab, aes(x = drug)) +
+  geom_bar(fill = "steelblue") +
+  labs(x = "Drug started", y = "Number of patients", title = "Patients in each drug group")
+```
+
+## 3.4 Looking ahead: the outcome by exposure group
+
+The plots above show one variable at a time. To preview the regression in Part 4, here is the outcome **split by exposure group**:
+
+```{r}
+ggplot(diab, aes(x = drug, y = hba1c_12m)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(x = "Drug started", y = "HbA1c at 12 months (%)",
+       title = "HbA1c at 12 months by drug group")
+```
+
+The SGLT2i group looks slightly lower. A regression model tells us **how much** lower, and how **uncertain** that estimate is.
+
+## 3.5 Your turn
+
+**a)** Make a histogram of `age`. Choose a sensible `binwidth` and add axis labels.
+
+```{r}
+# Write your code here
+
+```
+
+**b)** Make a bar chart of `sex`.
+
+```{r}
+# Write your code here
+
+```
+
+**Solutions:**
+
+``` r
+# a) Histogram of age
+ggplot(diab, aes(x = age)) +
+  geom_histogram(binwidth = 5, fill = "steelblue", colour = "white") +
+  labs(x = "Age (years)", y = "Number of patients")
+
+# b) Bar chart of sex
+ggplot(diab, aes(x = sex)) +
+  geom_bar(fill = "steelblue") +
+  labs(x = "Sex", y = "Number of patients")
+```
+
+# Part 4: Fit a Linear Regression Model (about 15 minutes)
+
+## 4.1 The model
+
+**Linear regression** is used when the outcome is **continuous**. With one exposure, the model is:
+
+$$
+\text{HbA1c}_{12m} = \beta_0 + \beta_1 \times \text{SGLT2i}
+$$
+
+-   **SGLT2i** is 1 for patients who started an SGLT2i and 0 for patients who started a DPP-4i.
+-   $\beta_0$ (the **intercept**) is the mean HbA1c in the **reference group** (DPP-4i, where SGLT2i = 0).
+-   $\beta_1$ (the **slope**, or **effect estimate**) is the **difference in mean HbA1c** between the SGLT2i group and the DPP-4i group.
+
+This model has **no covariates**: it only includes the exposure. It gives a **crude** (unadjusted) estimate. We will discuss why this may be misleading in an observational study, and how to fix it, in the next tutorial.
+
+## 4.2 Fit the model
+
+In R, `lm()` fits a linear model. The formula is written as `outcome ~ exposure`. Read the `~` as "is modelled by".
+
+```{r}
+model_lm <- lm(hba1c_12m ~ drug, data = diab)
+```
+
+`model_lm` now appears in the Environment pane. Nothing is printed yet.
+
+## 4.3 Look at the results
+
+`summary()` prints the full results:
+
+```{r}
+summary(model_lm)
+```
+
+The most important part is the **Coefficients** table. Each row is one term in the model:
+
+-   `(Intercept)`: $\beta_0$, the mean HbA1c in the DPP-4i (reference) group.
+-   `drugSGLT2i`: $\beta_1$, the difference between SGLT2i and DPP-4i. R names it by joining the variable name and the group that is being compared to the reference.
+
+The columns are the **Estimate**, its **Std. Error**, a test statistic (**t value**), and the **p-value** (`Pr(>|t|)`).
+
+`confint()` gives the 95% confidence intervals:
+
+```{r}
+confint(model_lm)
+```
+
+`tidy()` from the **broom** package puts the estimates, confidence intervals and p-values together in one table. This is the version we will use from now on:
+
+```{r}
+tidy(model_lm, conf.int = TRUE)
+```
+
+## 4.4 Check: the regression matches the group means
+
+Compare the regression estimates with the group means from Section 2.3:
+
+| From the group means (Section 2.3)        | From the regression          |
+|-------------------------------------------|------------------------------|
+| Mean in DPP-4i group = **7.48**           | Intercept = **7.48**         |
+| Mean in SGLT2i group = **7.22**           | 7.48 + (−0.27) = **7.22**    |
+| Difference = 7.22 − 7.48 = **−0.27**      | `drugSGLT2i` = **−0.27**     |
+
+With a single categorical exposure, linear regression is simply comparing the two group means. The advantage of regression is that we can **add covariates** later (next tutorial), which a simple comparison of means cannot do.
+
+# Part 5: Interpret the Effect Estimate (about 10 minutes)
+
+## 5.1 Writing an interpretation
+
+A good interpretation of an effect estimate includes:
+
+1.  The **size and direction** of the effect, in the **units** of the outcome.
+2.  The **comparison** being made (which group compared with which).
+3.  The **95% confidence interval** (the precision of the estimate).
+4.  Optionally, the **p-value**.
+
+For our model:
+
+> Patients who started an SGLT2 inhibitor had a mean HbA1c at 12 months that was **0.27 percentage points lower** than patients who started a DPP-4 inhibitor (difference −0.27%; 95% CI −0.42% to −0.11%; p \< 0.001).
+
+## 5.2 What do the confidence interval and p-value tell us?
+
+-   **The 95% confidence interval (−0.42 to −0.11)** is the range of values for the true mean difference that are compatible with our data. It does **not include 0** (no difference), so the data are not consistent with "no difference".
+-   **The p-value (0.0007)** is the probability of seeing a difference this large (or larger) if there were truly no difference between the drugs. It is small (below 0.05), so the difference is **statistically significant**.
+-   **Clinical significance** is a separate question. A difference of about 0.3 percentage points in HbA1c is modest. Whether it matters depends on the clinical context.
+
+## 5.3 Be careful with the word "effect"
+
+This is an **observational** study. Doctors chose which drug to prescribe, so the two groups may have been different **before** they started the drug. For example, patients given an SGLT2i may have been younger or had a different baseline HbA1c.
+
+So we should say SGLT2i use was **associated with** a lower HbA1c, not that it **caused** a lower HbA1c. In the next tutorial, we will look at **confounding** and see how this estimate changes when we add other variables to the model.
+
+## 5.4 Your turn: a continuous exposure
+
+The exposure does not have to be categorical. Fit a linear regression of `hba1c_12m` on `age` (a continuous exposure), and look at the results with `tidy()`.
+
+```{r}
+# Write your code here
+
+```
+
+Then answer:
+
+**a)** What does the coefficient for `age` mean?
+
+**b)** What is the estimated difference in mean HbA1c for patients who are **10 years** older?
+
+**Solution:**
+
+``` r
+model_age <- lm(hba1c_12m ~ age, data = diab)
+tidy(model_age, conf.int = TRUE)
+```
+
+**a)** The coefficient for `age` is **0.0087** (95% CI 0.0015 to 0.0159). For a continuous exposure, the slope is the difference in mean outcome for each **1-unit increase** in the exposure: each additional **year** of age is associated with a 0.0087 percentage point **higher** mean HbA1c at 12 months.
+
+**b)** Multiply by 10: 0.0087 × 10 = **0.087** percentage points higher for patients who are 10 years older (95% CI 0.015 to 0.159). This is a very small difference.
+
+# Wrap-Up
+
+Before you leave, check that you can:
+
+-   Write a research question in PICO form and identify the exposure and outcome
+-   Summarize a continuous variable (mean, SD, median, IQR) and a categorical variable (n, %)
+-   Make a histogram, a boxplot and a bar chart with `ggplot()`
+-   Fit a linear regression with `lm()` and view the results with `tidy()`
+-   Interpret the effect estimate, its 95% confidence interval and its p-value
+
+Well done! In the next tutorial we will look at **confounding**.
+
+# Supplemental: Other Types of Outcomes (optional)
+
+Linear regression is for a **continuous** outcome. Other types of outcomes need other types of regression models. The steps are the same: fit the model, look at the results, and interpret the effect estimate.
+
+| Outcome type                 | Example                           | Model                | Effect estimate       |
+|------------------------------|-----------------------------------|----------------------|-----------------------|
+| **Continuous**               | HbA1c (%)                         | Linear (`lm()`)      | Mean difference       |
+| **Binary** (yes/no)          | Reached HbA1c target              | Logistic (`glm()`)   | **Odds ratio (OR)**   |
+| **Count** over time          | Number of infections              | Poisson (`glm()`)    | **Rate ratio (RR)**   |
+
+Both logistic and Poisson models are fitted with `glm()` (generalized linear model). Their coefficients are on the **log scale**, so we **exponentiate** them (with `exp()`) to get the OR or the rate ratio. `tidy(..., exponentiate = TRUE)` does this for us.
+
+## S.1 Logistic regression: odds ratio
+
+**New outcome:** Did the patient reach the treatment target of **HbA1c below 7%** at 12 months?
+
+First, create a new binary column, `hba1c_target`, that is 1 if HbA1c at 12 months is below 7 and 0 otherwise:
+
+```{r}
+diab <- diab |>
+  mutate(hba1c_target = if_else(hba1c_12m < 7, 1, 0))
+
+diab |>
+  count(drug, hba1c_target)
+```
+
+Now fit a logistic regression. Use `glm()` with `family = binomial`:
+
+```{r}
+model_logit <- glm(hba1c_target ~ drug, data = diab, family = binomial)
+
+tidy(model_logit, conf.int = TRUE, exponentiate = TRUE)
+```
+
+**Interpretation:**
+
+-   The `(Intercept)` (0.41) is the **odds** of reaching the target in the DPP-4i group: 67 reached it and 163 did not, so 67 / 163 = 0.41.
+-   The `drugSGLT2i` estimate (1.72) is the **odds ratio**.
+
+> Patients who started an SGLT2 inhibitor had **1.72 times the odds** of reaching an HbA1c below 7% at 12 months compared with patients who started a DPP-4 inhibitor (OR 1.72; 95% CI 1.19 to 2.51; p = 0.004).
+
+An OR of 1 means no difference. An OR above 1 means higher odds in the SGLT2i group, and an OR below 1 means lower odds. The 95% CI does not include 1, so the data are not consistent with "no difference".
+
+**Check by hand:** The odds in the SGLT2i group are 112 / 158 = 0.71. The odds ratio is 0.71 / 0.41 = **1.72**, the same as the model.
+
+```{r}
+(112 / 158) / (67 / 163)
+```
+
+**Note:** An odds ratio is **not** the same as a risk ratio. 41% of the SGLT2i group and 29% of the DPP-4i group reached the target, a risk ratio of 1.42. When an outcome is common (as here), the OR is further from 1 than the risk ratio, so be careful not to describe an OR as "1.72 times as likely".
+
+## S.2 Poisson regression: rate ratio
+
+**New outcome:** The **number of genital infections** each patient had during follow-up. Genital infections are a known side effect of SGLT2 inhibitors.
+
+Patients were followed for different lengths of time (between 6 months and 3 years). A patient followed for 3 years has more time to have an infection than one followed for 6 months. So we compare **rates** (events per person-time), not just counts.
+
+First, calculate the rate in each group by hand, as events per 100 person-years:
+
+```{r}
+diab |>
+  group_by(drug) |>
+  summarise(
+    events       = sum(genital_infections),
+    person_years = sum(followup_years),
+    rate_per_100 = events / person_years * 100
+  )
+```
+
+Now fit a Poisson regression. Use `glm()` with `family = poisson`. The term `offset(log(followup_years))` tells the model how much follow-up time each patient had, so that it models the **rate** rather than the count.
+
+```{r}
+model_pois <- glm(genital_infections ~ drug + offset(log(followup_years)),
+                  data = diab, family = poisson)
+
+tidy(model_pois, conf.int = TRUE, exponentiate = TRUE)
+```
+
+**Interpretation:**
+
+-   The `(Intercept)` (0.070) is the **rate** of genital infections in the DPP-4i group: 0.070 per person-year, or 7.0 per 100 person-years.
+-   The `drugSGLT2i` estimate (3.52) is the **rate ratio**.
+
+> Patients who started an SGLT2 inhibitor had a rate of genital infections **3.52 times** the rate in patients who started a DPP-4 inhibitor (rate ratio 3.52; 95% CI 2.37 to 5.42; p \< 0.001). This corresponds to 24.6 vs 7.0 infections per 100 person-years.
+
+**Check by hand:** 24.6 / 7.0 = **3.52**, the same as the model.
+
+As with the odds ratio, a rate ratio of 1 means no difference, and the 95% CI does not include 1.
+
+## S.3 Summary
+
+| Model    | Outcome                       | Effect estimate (SGLT2i vs DPP-4i) | 95% CI         |
+|----------|-------------------------------|------------------------------------|----------------|
+| Linear   | HbA1c at 12 months (%)        | Mean difference −0.27              | −0.42 to −0.11 |
+| Logistic | HbA1c below 7% at 12 months   | Odds ratio 1.72                    | 1.19 to 2.51   |
+| Poisson  | Genital infections            | Rate ratio 3.52                    | 2.37 to 5.42   |
+
+All three are **crude** (unadjusted) estimates from an observational study. In the next tutorial, we will see how adding covariates can change them.
