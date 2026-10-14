@@ -1,0 +1,339 @@
+---
+title: "Tutorial 1: Getting Started with R, RStudio and Quarto"
+subtitle: "PHAR 305: Introduction to Biostatistics"
+author: "Your Name"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+
+# Welcome
+
+In this tutorial you will:
+
+1.  Check that R, RStudio and the required packages are installed correctly.
+2.  Learn the layout of RStudio.
+3.  Learn how a Quarto document is structured, and how to run code in it.
+4.  Load a dataset into R and take a first look at it.
+
+**Time:** about 45 minutes. Work through each part in order. If you get stuck, check the **Troubleshooting** section of the README.
+
+**How to use this document:** Grey boxes contain R code. To run one, click the green **Run Current Chunk** button (a triangle pointing right) at the top-right of the box. The result appears directly below it. Some boxes are left empty for you to fill in.
+
+# Part 1: Check Your Setup (about 5 minutes)
+
+## 1.1 Check your R version
+
+Run the code chunk below. You should see `R version 4.4.0` or newer.
+
+```{r}
+R.version.string
+```
+
+## 1.2 Check that the required packages are installed
+
+Run the chunk below. Each line should print a version number. If you see an error such as `there is no package called 'tidyverse'`, go back to Section 3c of the README and install the packages.
+
+```{r}
+packageVersion("tidyverse")
+packageVersion("rmarkdown")
+packageVersion("knitr")
+```
+
+## 1.3 Load the tidyverse
+
+Every tutorial starts by loading the **tidyverse**. Run the chunk below.
+
+```{r}
+library(tidyverse)
+```
+
+You will see a list of attached packages and a **Conflicts** section. **This is normal** and means the tidyverse loaded successfully.
+
+**Checkpoint:** If all three chunks above ran without an error, your setup is complete.
+
+# Part 2: The RStudio Layout (about 10 minutes)
+
+RStudio is divided into four panes:
+
+| Pane                                 | Location     | What it is for                                                       |
+|-----------------------|-------------------|-------------------------------|
+| **Source / Script Editor**           | Top-left     | Where you open, write and save files, like this one                  |
+| **Console**                          | Bottom-left  | Where R runs code. You can also type code here directly at the `>`   |
+| **Environment**                      | Top-right    | Lists the objects (data, values) that R currently has in memory      |
+| **Files / Plots / Packages / Help**  | Bottom-right | Browse files, view plots, see installed packages, and read help pages |
+
+## 2.1 Try the Console
+
+Click in the **Console** (bottom-left), type the line below at the `>` prompt, and press **Enter**:
+
+```
+2 + 2
+```
+
+R prints `[1] 4`. The `[1]` just means "this is the first value of the result".
+
+Code typed in the Console runs once and is **not saved**. Code written in a file (like this one) is saved, so you can run it again later. For the tutorials, write your code in the code chunks in this file.
+
+## 2.2 Create an object and watch the Environment pane
+
+In R, you store a value by giving it a name with the **assignment arrow** `<-`. Run the chunk below, then look at the **Environment** pane (top-right). You should see `dose_mg` listed with the value 500.
+
+```{r}
+dose_mg <- 500
+dose_mg
+```
+
+You can use the object in calculations. For example, the total dose over 3 doses per day for 7 days:
+
+```{r}
+dose_mg * 3 * 7
+```
+
+## 2.3 Get help
+
+Every R function has a help page. Run the chunk below. The help page for the `mean()` function opens in the **Help** pane (bottom-right).
+
+```{r}
+#| eval: false
+?mean
+```
+
+## 2.4 Your turn
+
+A town has a population of **25,000** people. Over one year, **150** new cases of type 2 diabetes were diagnosed.
+
+In the empty chunk below:
+
+1.  Create an object called `new_cases` that stores the number of new cases, and an object called `population` that stores the population size.
+2.  Use these objects to calculate the **incidence of type 2 diabetes per 1,000 people per year**: divide the new cases by the population, then multiply by 1,000.
+
+Check that `new_cases` and `population` appear in the Environment pane.
+
+```{r}
+# Write your code here
+
+```
+
+**Solution:**
+
+``` r
+new_cases <- 150
+population <- 25000
+new_cases / population * 1000
+```
+
+The incidence is **6 new cases per 1,000 people per year**.
+
+# Part 3: The Structure of a Quarto Document (about 10 minutes)
+
+This file is a **Quarto document** (`.qmd`). It has three kinds of content.
+
+## 3.1 The YAML header
+
+The section at the very top of this file, between the two lines of `---`, is called the **YAML header**. It holds settings for the document, such as the title, author and output format.
+
+**Try it:** Scroll to the top of this file and replace `Your Name` with your own name.
+
+## 3.2 Text
+
+Everything outside the code chunks is ordinary text. You can format it with simple symbols, called **Markdown**:
+
+| You type               | You get                 |
+|------------------------|-------------------------|
+| `**bold text**`        | **bold text**           |
+| `*italic text*`        | *italic text*           |
+| `# Heading`            | A large heading         |
+| `## Smaller heading`   | A smaller heading       |
+| `- item`               | A bullet point          |
+
+If you prefer, click **Visual** at the top-left of the editor to switch to a word-processor-style view. Click **Source** to switch back. Either view is fine.
+
+## 3.3 Code chunks
+
+R code goes inside **code chunks**. In the **Source** view, a chunk starts with ```` ```{r} ```` and ends with ```` ``` ````:
+
+````markdown
+```{{r}}
+dose_mg * 2
+```
+````
+
+There are several ways to run code in a chunk:
+
+-   **Run the whole chunk:** click the green **Run Current Chunk** button (a triangle pointing right) at the top-right of the chunk.
+-   **Run one line:** click on the line and press **Ctrl + Enter** (Windows) or **Cmd + Return** (Mac).
+-   **Run all chunks above:** click the **Run All Chunks Above** button (a grey triangle pointing down) to the left of the Run Current Chunk button. This is useful if you close RStudio and come back later, because R forgets your objects when it restarts.
+
+To add a new chunk, click where you want it and press **Ctrl + Alt + I** (Windows) or **Cmd + Option + I** (Mac).
+
+Lines that start with `#|` at the top of a chunk are **chunk options**. For example, `#| eval: false` (used in Section 2.3) tells Quarto to show the code but not run it when the document is rendered.
+
+Lines that start with just `#` are **comments**. R ignores them, so you can use them to write notes about your code.
+
+## 3.4 Your turn
+
+At the end of the year, **1,200** people in the same town (population 25,000, from Section 2.4) were living with type 2 diabetes.
+
+1.  Below this list, add a new code chunk using the keyboard shortcut.
+2.  Inside it, write a comment describing what the code does. Then create an object called `total_cases` that stores the number of people living with type 2 diabetes, and use it with your `population` object to calculate the **prevalence of type 2 diabetes as a percentage**: divide the total cases by the population, then multiply by 100.
+3.  Run the chunk.
+
+If R says `object 'population' not found`, run your chunk from Section 2.4 first.
+
+**Solution:**
+
+```` markdown
+```{{r}}
+# Prevalence of type 2 diabetes (%) at the end of the year
+total_cases <- 1200
+total_cases / population * 100
+```
+````
+
+The prevalence is **4.8%**.
+
+## 3.5 Render the document
+
+**Rendering** runs all the code in the document from top to bottom and produces a formatted web page (`.html`).
+
+1.  Save this file (**Ctrl + S** on Windows, **Cmd + S** on Mac).
+2.  Click **Render** at the top of the editor.
+3.  A web page opens showing your text, code and results together. The `.html` file is saved in the same folder as this file.
+
+If rendering fails, read the error message. It tells you which chunk has the problem. A common cause is an empty or unfinished chunk, or a typo.
+
+# Part 4: Load a Dataset (about 15 minutes)
+
+## 4.1 About the data
+
+The file `bp_trial.csv` (in the `data` folder) contains **simulated** data from a trial of a blood pressure drug. 120 patients with high blood pressure were given either **Drug A** or a **Placebo** for 8 weeks.
+
+| Column          | Description                                         |
+|-----------------|-----------------------------------------------------|
+| `patient_id`    | Patient ID                                          |
+| `treatment`     | `Drug A` or `Placebo`                               |
+| `age`           | Age in years                                        |
+| `sex`           | `Female` or `Male`                                  |
+| `weight_kg`     | Body weight in kg                                   |
+| `sbp_baseline`  | Systolic blood pressure at the start (mmHg)         |
+| `sbp_week8`     | Systolic blood pressure after 8 weeks (mmHg)        |
+| `adverse_event` | Whether the patient had an adverse event (`Yes`/`No`) |
+
+A `.csv` (comma-separated values) file is a spreadsheet saved as plain text. Each row is one patient and each column is one variable.
+
+## 4.2 Read the data into R
+
+The `read_csv()` function (from the tidyverse) reads a `.csv` file. We store the result as an object called `bp`.
+
+```{r}
+bp <- read_csv("data/bp_trial.csv")
+```
+
+R prints a short summary of the columns it found. `chr` means a column contains text (character) and `dbl` means it contains numbers. `bp` now appears in the **Environment** pane.
+
+If you get an error saying the file does not exist, make sure you are running the code **from this file** (not by copying it into the Console), and that the `data` folder is in the same folder as this file.
+
+## 4.3 Look at the data
+
+Type the name of an object to print it. A tibble (the tidyverse version of a data table) shows the first 10 rows and as many columns as fit on screen:
+
+```{r}
+bp
+```
+
+`glimpse()` shows every column, its type, and the first few values:
+
+```{r}
+glimpse(bp)
+```
+
+To see the whole dataset like a spreadsheet, click on `bp` in the **Environment** pane, or run the chunk below. The data opens in a new tab in the Source pane.
+
+```{r}
+#| eval: false
+View(bp)
+```
+
+## 4.4 Some useful first functions
+
+```{r}
+nrow(bp)   # number of rows (patients)
+ncol(bp)   # number of columns (variables)
+names(bp)  # column names
+```
+
+The `$` symbol picks out a single column from a dataset:
+
+```{r}
+bp$age
+```
+
+`summary()` gives a quick overview of every column, including the minimum, maximum, mean and median of the numeric columns:
+
+```{r}
+summary(bp)
+```
+
+## 4.5 Your turn
+
+Use the empty chunks to answer each question.
+
+**a)** What is the mean age of the patients? *Hint: use `mean()` with `bp$age`.*
+
+```{r}
+# Write your code here
+
+```
+
+**b)** What is the highest baseline systolic blood pressure? *Hint: use `max()`.*
+
+```{r}
+# Write your code here
+
+```
+
+**c)** How many patients are in each treatment group? *Hint: `count(bp, treatment)` counts the rows for each value of a column.*
+
+```{r}
+# Write your code here
+
+```
+
+**d)** How many patients had an adverse event?
+
+```{r}
+# Write your code here
+
+```
+
+**Solutions:**
+
+``` r
+# a) Mean age
+mean(bp$age)
+
+# b) Highest baseline systolic blood pressure
+max(bp$sbp_baseline)
+
+# c) Patients in each treatment group
+count(bp, treatment)
+
+# d) Patients with an adverse event
+count(bp, adverse_event)
+```
+
+# Wrap-Up
+
+Before you leave, check that you can:
+
+-   Run `R.version.string` and see R 4.4.0 or newer
+-   Load the tidyverse without an error
+-   Find the Console, Environment, Source and Files panes
+-   Run a code chunk and add a new one
+-   Load `bp_trial.csv` and see `bp` in the Environment pane
+-   Render this document to HTML
+
+Well done! You are ready for the next tutorial.
