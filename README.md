@@ -1,6 +1,6 @@
 # PHAR305 R Tutorials
 
-Please have R, RStudio installed **before the start of the PHAR 305 R tutorials**.
+Please have R and RStudio installed **before the start of the PHAR 305 R tutorials**.
 
 You need to install **two** programs:
 
@@ -30,6 +30,8 @@ For more detailed installation and troubleshooting instructions, see the UBC MDS
 
 4.  Open the downloaded `.pkg` file and follow the installation instructions using the default settings.
 
+**Older Mac?** The current version of R needs **macOS 14 (Sonoma) or newer** on Apple Silicon Macs, and **macOS 11 (Big Sur) or newer** on Intel Macs. If your Mac is older, see [Section 1c](#1c-if-your-mac-is-running-an-older-version-of-macos).
+
 ### 1b. Install RStudio
 
 After installing R, download RStudio Desktop from the [Posit RStudio](https://posit.co/download/rstudio-desktop/) download page.
@@ -42,6 +44,27 @@ Under **Direct Downloads (Open Source)**:
 
 2.  Open the downloaded `.dmg` file and drag RStudio into your Applications folder.
 3.  Open RStudio from your Applications folder to confirm that it launches successfully.
+
+**Older Mac?** The current version of RStudio needs **macOS 14 (Sonoma) or newer**. If your Mac is older, see [Section 1c](#1c-if-your-mac-is-running-an-older-version-of-macos).
+
+### 1c. If Your Mac Is Running an Older Version of macOS
+
+To check your macOS version, click the **Apple menu** → **About This Mac**. The version is shown near the top (for example, **macOS Sonoma 14.5**).
+
+The current versions of R and RStudio need:
+
+|             | Apple Silicon Mac | Intel Mac         |
+|-------------|-------------------|-------------------|
+| **R**       | macOS 14 or newer | macOS 11 or newer |
+| **RStudio** | macOS 14 or newer | macOS 14 or newer |
+
+If your Mac is older than this, use the **first** option below that works for you:
+
+1.  **Update macOS (recommended).** Go to **Apple menu** → **System Settings** → **General** → **Software Update**. Updating is free. If your Mac can update to macOS 14 or newer, do this and then follow Sections 1a and 1b as normal.
+2.  **If you cannot update and have macOS 12 (Monterey) or 13 (Ventura),** install older versions of R and RStudio:
+    -   **R (Apple Silicon only):** Go to the [CRAN older R builds for Apple Silicon](https://cran.r-project.org/bin/macosx/big-sur-arm64/base/) page and download the newest file named **`R-4.5.x-arm64.pkg`**. Intel Macs can use the normal R download from Section 1a.
+    -   **RStudio:** Download an older version from the [RStudio Builds](https://dailies.rstudio.com/rstudio/) page. Use **RStudio 2025.09.1** for macOS 13, or **RStudio 2024.09.1** for macOS 12. Posit's [compatibility table](https://docs.posit.co/supported-versions/rstudio.html) lists the matching version for each macOS release.
+3.  **If you have macOS 11 or older, or the steps above do not work,** use [Posit Cloud](https://posit.cloud/) instead. It runs RStudio in your web browser, so you do not need to install anything. Create a free account, start a **New RStudio Project**, and then follow [Section 3](#3-installing-and-loading-r-packages-all-users) as normal. The free plan has a monthly usage limit, so log out when you are finished.
 
 Next, go to [Section 3](#3-installing-and-loading-r-packages-all-users) to install the required R packages.
 
@@ -67,6 +90,20 @@ Under **Direct Downloads (Open Source)**:
 
 2.  Open the downloaded `.exe` file and follow the installation instructions using the default settings.
 3.  Open RStudio from the Start menu to confirm that it launches successfully.
+
+**Older version of Windows?** Posit lists **Windows 11** as the supported version for RStudio. If you have an older version of Windows, see [Section 2c](#2c-if-your-computer-is-running-an-older-version-of-windows).
+
+### 2c. If Your Computer Is Running an Older Version of Windows
+
+To check your Windows version, click **Start** → **Settings** → **System** → **About**. Look for **Edition** under **Windows specifications** (for example, **Windows 11 Home**).
+
+-   **Windows 11:** No changes needed. Follow Sections 2a and 2b as normal.
+-   **Windows 10:** R works on Windows 10. Try installing the current version of RStudio first, because it may still work. If RStudio will not install or open:
+    1.  **Update to Windows 11 (recommended)** if your computer is eligible. Go to **Start** → **Settings** → **Windows Update**. The upgrade is free.
+    2.  If you cannot update, use [Posit Cloud](https://posit.cloud/) (see below).
+-   **Windows 8.1 or older:** R and RStudio no longer support these versions of Windows. Use [Posit Cloud](https://posit.cloud/) instead.
+
+**Posit Cloud** runs RStudio in your web browser, so you do not need to install anything. Create a free account, start a **New RStudio Project**, and then follow [Section 3](#3-installing-and-loading-r-packages-all-users) as normal. The free plan has a monthly usage limit, so log out when you are finished.
 
 Next, go to [Section 3](#3-installing-and-loading-r-packages-all-users) to install the required R packages.
 
