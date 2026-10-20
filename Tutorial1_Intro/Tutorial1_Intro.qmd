@@ -132,13 +132,17 @@ Lines beginning with `#` are comments. R ignores these lines, so they can be use
 
 ## 3.4 Render the document
 
-**Rendering** runs all the code in the document from top to bottom and produces a formatted web page (`.html`).
+**Rendering** runs the R code in your Quarto document and creates a formatted HTML file containing your text, code, and results.
 
-1.  Save this file (**Ctrl + S** on Windows, **Cmd + S** on Mac).
-2.  Click **Render** at the top of the editor.
-3.  A web page opens showing your text, code and results together. The `.html` file is saved in the same folder as this file.
+1. Save your `.qmd` file (**Ctrl + S** on Windows, **Cmd + S** on Mac).
+2. Click **Render** at the top of the RStudio editor.
+3. Once rendering is complete, an HTML document will open displaying your worksheet, code, and results.
+4. The `.html` file will be saved in the same folder as your `.qmd` file.
 
-If rendering fails, read the error message. It tells you which chunk has the problem. A common cause is an empty or unfinished chunk, or a typo.
+**Note:** Saving preserves your editable `.qmd` file, while rendering generates the formatted HTML version.
+
+If rendering fails, check the error message to identify which code chunk caused the problem.
+
 
 # Part 4: Load a Dataset
 
