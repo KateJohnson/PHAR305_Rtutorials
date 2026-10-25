@@ -2,7 +2,7 @@
 title: "Tutorial 3: Confounding"
 subtitle: "PHAR 305: Introduction to Biostatistics"
 author: "Your Name"
-date: today
+date: January 25, 2027
 format:
   html:
     toc: true
@@ -11,7 +11,11 @@ format:
 
 # Welcome
 
-In Tutorial 2, we found that patients who started an SGLT2 inhibitor had a lower HbA1c at 12 months than patients who started a DPP-4 inhibitor. But this was an **observational** study: doctors chose which drug to prescribe. In this tutorial you will:
+In Tutorial 2, we found that patients starting an SGLT2 inhibitor had lower HbA1c at 12 months than those starting a DPP-4 inhibitor. However, because this was an observational study, the groups may have differed before treatment.
+
+In this tutorial, we will explore whether these differences could explain some of the observed association.
+
+By the end of this tutorial, you will be able to:
 
 1.  Learn what a **confounder** is, and draw the causal picture (a **DAG**) for our research question.
 2.  **Visualize** how a confounder is related to the exposure and to the outcome.
@@ -19,17 +23,13 @@ In Tutorial 2, we found that patients who started an SGLT2 inhibitor had a lower
 4.  Show confounding with numbers using **stratified 2×2 tables** and the **Mantel–Haenszel** odds ratio.
 5.  Use **confidence intervals** and **p-values** to interpret every estimate along the way.
 
-**Time:** about 75 minutes. If you get stuck, check the **Troubleshooting** section of the README.
+# Part 1: Load the packages
 
-**Packages used in this tutorial:** `tidyverse` and `broom` (the same as Tutorial 2).
+## 1.1 Load the packages and data
 
-**How to use this document:** Run the chunks **in order**, because later chunks use objects created in earlier ones. If you come back later, use **Run All Chunks Above** to catch up.
+We will continue using the same simulated diabetes dataset from Tutorial 2, comparing patients who started an SGLT2 inhibitor (SGLT2i) or a DPP-4 inhibitor (DPP-4i).
 
-# Part 1: Set Up and Recap (about 10 minutes)
-
-## 1.1 Load the packages and the data
-
-We use the same dataset as Tutorial 2: 500 simulated patients with type 2 diabetes who added either an SGLT2 inhibitor (SGLT2i) or a DPP-4 inhibitor (DPP-4i) to metformin. As before, we set `DPP-4i` as the reference group.
+As before, we use DPP-4i as the reference group.
 
 ```{r}
 library(tidyverse)
@@ -39,160 +39,117 @@ diab <- read_csv("data/diabetes_cohort.csv") |>
   mutate(drug = factor(drug, levels = c("DPP-4i", "SGLT2i")))
 ```
 
-The columns we use in this tutorial are:
+## 1.2 Recap: The crude model from Tutorial 2
 
-| Column           | Description                                                     |
-|------------------|-----------------------------------------------------------------|
-| `drug`           | **Exposure:** drug started, `SGLT2i` or `DPP-4i`                |
-| `hba1c_12m`      | **Outcome:** HbA1c (%) 12 months after starting the drug        |
-| `baseline_hba1c` | HbA1c (%) when the drug was started                             |
-| `age`            | Age in years                                                    |
-| `egfr`           | Kidney function (eGFR, mL/min/1.73m²) when the drug was started |
-| `prior_cvd`      | History of cardiovascular disease (`Yes`/`No`)                  |
-
-## 1.2 Recap: the crude model from Tutorial 2
+In Tutorial 2, we used simple linear regression to compare HbA1c at 12 months between the two treatment groups.
 
 ```{r}
 model1 <- lm(hba1c_12m ~ drug, data = diab)
-tidy(model1, conf.int = TRUE)
+
+print(tidy(model1, conf.int = TRUE))
 ```
 
-> Patients who started an SGLT2i had a mean HbA1c at 12 months that was **0.27 percentage points lower** than patients who started a DPP-4i (95% CI −0.42 to −0.11; p \< 0.001).
+The results showed that patients who started an SGLT2i had a mean HbA1c 0.27 percentage points lower than those who started a DPP-4i (95% CI −0.42 to −0.11; p \< 0.001).
 
-This is the **crude** (unadjusted) estimate. It only compares the two groups. It does not account for **how** the groups might have been different before they started the drug.
+# Part 2: Identifying Potential Confounders
 
-## 1.3 Recap: reading confidence intervals and p-values
+## 2.1 Confounding
 
-We will use these rules for every estimate in this tutorial.
+A **confounder** is a common cause of both the exposure and the outcome.
 
-| Type of estimate      | Examples                              | "No difference" value (the **null**) |
-|-----------------------|---------------------------------------|--------------------------------------|
-| **Difference**        | Mean difference from `lm()`           | **0**                                |
-| **Ratio**             | Odds ratio, rate ratio, risk ratio    | **1**                                |
+In our observational diabetes study, patient characteristics may influence both which drug is prescribed and HbA1c at 12 months.
 
--   **95% confidence interval (CI):** the range of values for the true effect that are compatible with our data.
-    -   If the CI **does not include** the null value, the result is **statistically significant** at the 5% level.
-    -   A **narrow** CI means a **precise** estimate. A **wide** CI means an **imprecise** estimate, usually because there are fewer patients or more variation.
--   **p-value:** the probability of seeing an estimate this far from the null (or further) if there were truly no effect.
-    -   **p \< 0.05** matches a 95% CI that **excludes** the null. **p ≥ 0.05** matches a 95% CI that **includes** the null.
--   **Not significant is not the same as "no effect".** A CI that includes the null can still include large effects. It means the data cannot rule out "no difference".
-
-The crude CI (−0.42 to −0.11) does **not** include 0, and p \< 0.001. So the crude difference is statistically significant. As you will see, **statistically significant does not mean unbiased**.
-
-# Part 2: What Is a Confounder? (about 10 minutes)
-
-## 2.1 The definition
-
-> **A confounder is a variable that is a common cause of the exposure and the outcome.**
-
-This definition is based on **causal reasoning** about how the world works, using our clinical knowledge. It is **not** based on what happens to a number when we add a variable to a model. This means:
-
--   You do **not** decide that something is a confounder just because a regression coefficient changes when you add it.
--   You decide it is a confounder because it **causes both** the exposure and the outcome.
--   Statistical tools (regression, stratification, Mantel–Haenszel) help us **adjust for** confounders and **show the effect** that confounding has on an association in a particular dataset.
-
-## 2.2 Drawing the causal picture: a DAG
-
-A **DAG** (directed acyclic graph) is a simple causal picture. Each arrow points from a cause to the thing it affects.
-
-Here is our DAG. The **exposure** is in blue, the **outcome** is in green, and the **confounders** are in orange.
+We can use a **directed acyclic graph (DAG)** to visualize these relationships.
 
 ![DAG for our research question. Baseline HbA1c, age, eGFR and prior CVD each have arrows to both the drug started and HbA1c at 12 months. A thick arrow from drug started to HbA1c at 12 months is the effect of interest.](../Images/Tutorial3_DAG.png)
 
--   **Effect of interest:** Drug started → HbA1c at 12 months.
--   **Confounding paths (common causes):** each orange variable has an arrow to **both** the drug and the outcome. For example, Drug ← Baseline HbA1c → HbA1c at 12 months. These paths are **non-causal**: they create an association between drug and HbA1c that is not caused by the drug.
+## 2.2 Identifying Potential Confounders
 
-A DAG is built from **clinical knowledge and assumptions**, before looking at the results. Different researchers might draw it differently.
+In our diabetes study, several patient characteristics may influence both treatment choice and HbA1c at 12 months.
 
-## 2.3 Why each variable is a confounder (conceptual reasoning)
+**Question 1:** Using the baseline HbA1c example, complete the table below. Explain how each variable might influence both drug choice and HbA1c at 12 months, and consider why ignoring these differences could lead to a misleading treatment comparison.
 
-When asked "Why is X a confounder?", answer using the causal picture: X affects the exposure, X affects the outcome, so X is a **common cause** and confounds the exposure–outcome relationship.
+| Variable | Influence on drug choice | Influence on HbA1c at 12 months |
+|----|----|----|
+| **Baseline HbA1c (Example)** | Doctors may consider baseline HbA1c when selecting a medication. | Patients with higher baseline HbA1c may still have higher HbA1c after treatment. |
+| **Age** |  |  |
+| **eGFR (kidney function)** |  |  |
+| **Prior cardiovascular disease** |  |  |
 
-| Confounder         | Affects the exposure (drug choice)?                                                                        | Affects the outcome (HbA1c at 12 months)?                                    |
-|--------------------|-----------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| **Baseline HbA1c** | Yes. Doctors may choose an SGLT2i, which lowers HbA1c more, for patients whose HbA1c is further from target. | Yes. Patients who start with a higher HbA1c tend to still have a higher HbA1c 12 months later. |
-| **Age**            | Yes. Doctors may avoid SGLT2i in older patients (risk of dehydration and infections) and choose a DPP-4i. | Yes. Age is related to how well blood sugar is controlled.                   |
-| **eGFR**           | Yes. SGLT2i lower blood sugar less when kidney function is poor, so eGFR affects which drug is chosen.    | Yes. Kidney function affects blood sugar control and the HbA1c measurement.  |
-| **Prior CVD**      | Yes. Guidelines recommend SGLT2i for patients with cardiovascular disease.                                | Yes. Patients with CVD often have more advanced diabetes.                    |
+## 2.3 Beyond the Dataset
 
-When doctors choose a treatment **because of** a patient's characteristics, and those characteristics also affect the outcome, it is called **confounding by indication**. It is one of the most common problems in observational studies of drugs.
+**Question 2:** Identify one other potential confounder not measured in our dataset. Explain how it might influence both drug choice and HbA1c at 12 months.
 
-## 2.4 Your turn
+*Write your answer here.*
 
-Think of **one other variable** (not in our dataset) that could confound the relationship between drug choice and HbA1c at 12 months. In the space below, explain why it is a common cause.
+# Part 3: Visualize the Confounders
 
-*Write your answer here:*
+Based on the potential confounders identified in Part 2, let's explore how they relate to the **exposure (drug choice)** and **outcome (HbA1c at 12 months)** using summary tables and plots.
 
-**Example answer:** **Diabetes duration.** Patients who have had diabetes for longer may be more likely to be given one drug over the other (affects the exposure), and longer duration usually means it is harder to control blood sugar (affects the outcome). It is a common cause, so it is a confounder. We did not measure it, so we cannot adjust for it. This is called an **unmeasured confounder**.
+## 3.1 Compare Patient Characteristics
 
-# Part 3: Visualize the Confounders (about 15 minutes)
+A common first step in observational studies is to compare patient characteristics between exposure groups. This is often presented as **Table 1** in published research.
 
-A confounder must be related to **both** the exposure and the outcome. Plots help us **see** these relationships in our data. Remember: the plots do not **decide** whether something is a confounder (the causal picture does that). They show how strongly each confounder could distort the crude estimate.
-
-## 3.1 Compare the patients in each drug group
-
-A table of patient characteristics by exposure group (often called **"Table 1"** in published papers) is the first thing to look at:
+Run the code below to summarize the patient characteristics by drug group.
 
 ```{r}
 diab |>
   group_by(drug) |>
   summarise(
-    n                   = n(),
+    n = n(),
     mean_baseline_hba1c = mean(baseline_hba1c),
-    mean_age            = mean(age),
-    mean_egfr           = mean(egfr),
-    percent_prior_cvd   = mean(prior_cvd == "Yes") * 100
+    mean_age = mean(age),
+    mean_egfr = mean(egfr),
+    percent_prior_cvd = mean(prior_cvd == "Yes") * 100
   )
 ```
 
-`mean(prior_cvd == "Yes")` works because R counts `TRUE` as 1 and `FALSE` as 0, so the mean is the proportion with `Yes`.
+**Question 1:** Based on the table, which patient characteristics differ between the SGLT2i and DPP-4i groups? Briefly describe the differences.
 
-Compared with the DPP-4i group, patients who started an SGLT2i had a **higher** baseline HbA1c (8.35% vs 8.18%), were **younger** (60.6 vs 64.2 years), had **better** kidney function (eGFR 81.7 vs 77.7), and were **more likely** to have prior CVD (27% vs 16%). The two groups were **not comparable** before they started the drug.
+*Write your answer here.*
 
-## 3.2 Confounder vs exposure: a continuous confounder
+## 3.2 Visualizing Potential Confounders
 
-A **boxplot** compares the distribution of a continuous confounder across the exposure groups:
+Let's explore how **baseline HbA1c (continuous)** and **prior cardiovascular disease (categorical)** relate to drug choice and HbA1c at 12 months.
+
+### A. Baseline HbA1c vs. Drug Choice (Exposure)
+
+A **boxplot** compares the distribution of baseline HbA1c between the two drug groups.
 
 ```{r}
 ggplot(diab, aes(x = drug, y = baseline_hba1c)) +
   geom_boxplot(fill = "orange") +
   labs(
-    x = "Drug started (exposure)",
+    x = "Drug started",
     y = "Baseline HbA1c (%)",
-    title = "Baseline HbA1c by drug group"
-  )
+    title = "Baseline HbA1c by Drug Group"
+  ) +
+  theme_minimal()
 ```
 
-The SGLT2i group's box sits a little higher: patients with a higher HbA1c at the start were more likely to be given an SGLT2i.
+**Interpretation:** Patients who started an SGLT2i generally had higher baseline HbA1c than those who started a DPP-4i (8.35% vs. 8.18%), suggesting an association between baseline HbA1c and drug choice.
 
-How big is this difference, and could it be due to chance? We can use `lm()` with the **confounder as the outcome** to estimate the mean difference with a 95% CI:
+### B. Prior CVD vs. Drug Choice (Exposure)
 
-```{r}
-tidy(lm(baseline_hba1c ~ drug, data = diab), conf.int = TRUE)
-```
-
-The SGLT2i group's mean baseline HbA1c was **0.17 percentage points higher** (95% CI 0.02 to 0.32; p = 0.02). The CI does not include 0, so this difference is unlikely to be due to chance alone.
-
-## 3.3 Confounder vs exposure: a categorical confounder
-
-For a categorical confounder, a **stacked bar chart** with `position = "fill"` shows the **proportion** of each group in each category:
+A **proportional stacked bar chart** compares the proportion of patients with and without prior CVD across drug groups.
 
 ```{r}
 ggplot(diab, aes(x = drug, fill = prior_cvd)) +
   geom_bar(position = "fill") +
   labs(
-    x = "Drug started (exposure)",
-    y = "Proportion of patients",
+    x = "Drug started",
+    y = "Proportion of Patients",
     fill = "Prior CVD",
-    title = "Prior cardiovascular disease by drug group"
-  )
+    title = "Prior CVD by Drug Group"
+  ) +
+  theme_minimal()
 ```
 
-A larger share of the SGLT2i group had prior CVD. If prior CVD were **not** related to drug choice, the two bars would be split at the same height.
+**Interpretation:** A higher proportion of patients in the SGLT2i group had prior CVD compared with the DPP-4i group (27% vs. 16%), suggesting an association between prior CVD and drug choice.
 
-## 3.4 Confounder vs outcome
+### C. Baseline HbA1c vs. HbA1c at 12 Months (Outcome)
 
-A **scatterplot** shows the relationship between two continuous variables. `geom_smooth(method = "lm")` adds the best-fitting straight line:
+A **scatterplot** shows the relationship between two continuous variables.
 
 ```{r}
 ggplot(diab, aes(x = baseline_hba1c, y = hba1c_12m)) +
@@ -200,143 +157,88 @@ ggplot(diab, aes(x = baseline_hba1c, y = hba1c_12m)) +
   geom_smooth(method = "lm", se = FALSE) +
   labs(
     x = "Baseline HbA1c (%)",
-    y = "HbA1c at 12 months (%) (outcome)",
-    title = "Baseline HbA1c vs HbA1c at 12 months"
-  )
+    y = "HbA1c at 12 Months (%)",
+    title = "Baseline HbA1c vs. HbA1c at 12 Months"
+  ) +
+  theme_minimal()
 ```
 
-`alpha = 0.4` makes the points see-through, so overlapping points are easier to see. There is a strong positive relationship: patients who started with a higher HbA1c had a higher HbA1c at 12 months.
+**Interpretation:** The scatterplot shows a positive relationship between baseline HbA1c and HbA1c at 12 months. Patients with higher baseline HbA1c tended to have higher HbA1c at 12 months.
 
-## 3.5 Putting it together
+## 3.3 Interpreting the Findings
 
-Baseline HbA1c is related to **both** the exposure (3.2) and the outcome (3.4). So what does this do to the crude estimate?
+From our plots, we observed that:
 
--   SGLT2i patients started with a **higher** HbA1c.
--   A higher starting HbA1c leads to a **higher** HbA1c at 12 months.
--   So the SGLT2i group's 12-month HbA1c is pushed **up** by baseline HbA1c, not by the drug. This **hides** part of the SGLT2i's benefit. We expect the crude estimate (−0.27) to be **too close to 0**.
+-   Patients who started an SGLT2i generally had **higher baseline HbA1c** than those who started a DPP-4i.
+-   Higher baseline HbA1c was associated with **higher HbA1c at 12 months**.
 
-The plot below colours the points by drug and fits a separate line for each group:
+Because baseline HbA1c may influence both drug choice and HbA1c at 12 months, it is a **potential confounder**. Differences in baseline HbA1c between the treatment groups could therefore distort the crude association.
 
-```{r}
-ggplot(diab, aes(x = baseline_hba1c, y = hba1c_12m, colour = drug)) +
-  geom_point(alpha = 0.4) +
-  geom_smooth(method = "lm", se = FALSE) +
-  labs(
-    x = "Baseline HbA1c (%)",
-    y = "HbA1c at 12 months (%)",
-    colour = "Drug started",
-    title = "Comparing the drugs among patients with the same baseline HbA1c"
-  )
-```
+## 3.4 Your turn
 
-At **any given** baseline HbA1c, the SGLT2i line is below the DPP-4i line. Adjusting for a confounder in regression does exactly this: it compares the drugs **among patients with the same value of the confounder**.
-
-## 3.6 Your turn
-
-**a)** Make a boxplot of `age` by drug group. Which group was older?
+**a)** Create a boxplot of `age` by drug group. Which group tends to be older?
 
 ```{r}
 # Write your code here
 
 ```
 
-**b)** Make a scatterplot of `age` (x-axis) vs `hba1c_12m` (y-axis), with a straight line. Is the relationship positive or negative? Is it stronger or weaker than for baseline HbA1c?
+*Write your answer here.*
+
+**b)** Create a scatterplot of `age` (x-axis) versus `hba1c_12m` (y-axis), adding a straight regression line. Based on both plots, explain how age could be a potential confounder. (2–3 sentences)
 
 ```{r}
 # Write your code here
 
 ```
 
-**c)** Using your answers to a) and b), predict whether adjusting for age will move the crude estimate (−0.27) **closer to 0** or **further from 0**.
+*Write your answer here.*
 
-**Solutions:**
+# Part 4: Adjusting for Confounders Using Regression
 
-``` r
-# a) Age by drug group
-ggplot(diab, aes(x = drug, y = age)) +
-  geom_boxplot(fill = "orange") +
-  labs(x = "Drug started", y = "Age (years)")
+In Tutorial 2, we used **simple linear regression** to estimate the crude association between drug choice and HbA1c at 12 months.
 
-# b) Age vs HbA1c at 12 months
-ggplot(diab, aes(x = age, y = hba1c_12m)) +
-  geom_point(alpha = 0.4) +
-  geom_smooth(method = "lm", se = FALSE) +
-  labs(x = "Age (years)", y = "HbA1c at 12 months (%)")
-```
+Now, we will use **multiple linear regression** to adjust for potential confounders and compare the results.
 
-**a)** The DPP-4i group was older. **b)** The line slopes slightly upward (older patients had a slightly higher HbA1c), but the relationship is much weaker than for baseline HbA1c. **c)** SGLT2i patients were **younger**, and younger patients tend to have a **lower** HbA1c. So part of the SGLT2i group's lower HbA1c is due to age, not the drug. The crude estimate **exaggerates** the benefit, and adjusting for age should move it **closer to 0**. Check your prediction in Part 4.
+## 4.1 Adjusted (Multiple) Linear Regression
 
-# Part 4: Adjust for Confounders in Regression (about 20 minutes)
+To adjust for potential confounders, we add them to the regression formula using `+`:
 
-## 4.1 Adding covariates to a model
-
-To adjust for a confounder, add it to the right-hand side of the formula with `+`:
-
-``` r
+```{r}
 lm(outcome ~ exposure + confounder1 + confounder2, data = ...)
 ```
 
-The coefficient for the exposure is now the **adjusted** effect: the difference in mean outcome between exposure groups, **among patients with the same values of the other variables in the model**. In DAG language, adding a confounder to the model **closes** its confounding path.
-
-We will add the confounders **one step at a time** to see how the estimate changes. (In a real analysis, you would usually go straight to the model with all the confounders from your DAG. The step-by-step approach is for learning.)
-
-## 4.2 Model 2: adjust for age
+We can adjust for **age, baseline HbA1c, eGFR, and prior CV**D, which we identified as potential confounders in Part 2.
 
 ```{r}
-model2 <- lm(hba1c_12m ~ drug + age, data = diab)
-tidy(model2, conf.int = TRUE)
+model_adjusted <- lm(
+  hba1c_12m ~ drug + age + baseline_hba1c + egfr + prior_cvd,
+  data = diab
+)
+
+tidy(model_adjusted, conf.int = TRUE)
 ```
 
-**Questions:**
+The coefficient for `drugSGLT2i` represents the **adjusted mean difference in HbA1c at 12 months** between patients starting an SGLT2i and those starting a DPP-4i, holding the other variables constant.
 
-1.  How did the `drugSGLT2i` coefficient change compared with Model 1?
-2.  Is the age coefficient statistically significant? Does that mean age is not a confounder?
+**Interpretation of the Adjusted Exposure Effect:**
 
-**Answers:**
+After adjusting for age, baseline HbA1c, eGFR, and prior CVD, patients who started an SGLT2i had a mean HbA1c at 12 months that was **0.36 percentage points lower** than those who started a DPP-4i (95% CI −0.48 to −0.24; p \< 0.001).
 
-1.  The adjusted estimate is **−0.24** (95% CI −0.40 to −0.09; p = 0.002), compared with −0.27 in Model 1. It moved **closer to 0**, as predicted in Section 3.6. Among patients of the same age, SGLT2i was associated with a 0.24 percentage point lower mean HbA1c at 12 months. The CI still excludes 0, so it is still statistically significant.
-2.  The age coefficient is 0.0068 per year (95% CI −0.0004 to 0.0141; p = 0.07). The CI includes 0, so it is **not** statistically significant. But this does **not** mean age is not a confounder. Age is a confounder because it is a **common cause** of drug choice and HbA1c (Part 2). We do not remove a confounder from the model because its p-value is large.
+The association remained statistically significant because the 95% confidence interval excludes 0 and the p-value is below 0.05.
 
-## 4.3 Model 3: adjust for age and baseline HbA1c
+## 4.2 Compare Crude and Adjusted Estimates
 
-```{r}
-model3 <- lm(hba1c_12m ~ drug + age + baseline_hba1c, data = diab)
-tidy(model3, conf.int = TRUE)
-```
+Next, let's compare the **crude model (Model 1)** from Tutorial 2 with our **adjusted model**.
 
-**Questions:**
+### A. Numeric Comparison
 
-1.  How did the `drugSGLT2i` coefficient change compared with Model 2? Did it move in the same direction as when we added age?
-2.  Why might baseline HbA1c be a confounder here? (Give a conceptual reason, not the change in the coefficient.)
-3.  Look at the width of the CI for `drugSGLT2i`. Is it narrower or wider than in Model 2?
-
-**Answers:**
-
-1.  The estimate is now **−0.37** (95% CI −0.49 to −0.25; p \< 0.001). It moved **further from 0**, the **opposite** direction to when we added age. This matches Section 3.5: SGLT2i patients started with a higher HbA1c, which hid part of the drug's benefit.
-2.  Baseline HbA1c is a common cause: doctors choose an SGLT2i more often when HbA1c is higher (affects the exposure), and patients who start higher stay higher at 12 months (affects the outcome).
-3.  **Narrower** (a width of about 0.23, compared with about 0.31 in Model 2). Baseline HbA1c explains a lot of the variation in HbA1c at 12 months, so the estimate for the drug becomes more **precise**.
-
-## 4.4 Model 4: adjust for all confounders in the DAG
-
-```{r}
-model4 <- lm(hba1c_12m ~ drug + age + baseline_hba1c + egfr + prior_cvd, data = diab)
-tidy(model4, conf.int = TRUE)
-```
-
-> Among patients with the same age, baseline HbA1c, eGFR and history of CVD, starting an SGLT2i was associated with a **0.36 percentage point lower** mean HbA1c at 12 months compared with starting a DPP-4i (95% CI −0.48 to −0.24; p \< 0.001).
-
-Adding eGFR and prior CVD changed the estimate very little (−0.37 to −0.36). Their own coefficients are not statistically significant (both CIs include 0). As with age, we **keep** them in the model, because our DAG says they are common causes.
-
-## 4.5 Compare the models side by side
-
-`bind_rows()` stacks the results from each model into one table. `filter()` then keeps only the row for the exposure:
+The code below combines the exposure estimates from both models into one table.
 
 ```{r}
 comparison <- bind_rows(
-  "1. Crude"                 = tidy(model1, conf.int = TRUE),
-  "2. + Age"                 = tidy(model2, conf.int = TRUE),
-  "3. + Age, baseline HbA1c" = tidy(model3, conf.int = TRUE),
-  "4. + All confounders"     = tidy(model4, conf.int = TRUE),
+  "Crude" = tidy(model1, conf.int = TRUE),
+  "Adjusted" = tidy(model_adjusted, conf.int = TRUE),
   .id = "model"
 ) |>
   filter(term == "drugSGLT2i") |>
@@ -345,203 +247,162 @@ comparison <- bind_rows(
 comparison
 ```
 
-A **coefficient plot** (also called a forest plot) shows each estimate as a point and its 95% CI as a line. The dashed line at 0 is the null value:
+### B. Visual Comparison
+
+A **coefficient plot** displays each estimate as a point and its 95% confidence interval as a horizontal line.
+
+The dashed line at 0 represents **no difference** between the drug groups.
 
 ```{r}
-ggplot(comparison, aes(x = estimate, y = fct_rev(model))) +
+ggplot(comparison, aes(x = estimate, y = model)) +
   geom_pointrange(aes(xmin = conf.low, xmax = conf.high)) +
   geom_vline(xintercept = 0, linetype = "dashed") +
   labs(
-    x = "Difference in mean HbA1c at 12 months, SGLT2i vs DPP-4i (%)",
-    y = NULL,
-    title = "Effect estimate for SGLT2i as confounders are added"
-  )
+    x = "Mean Difference in HbA1c at 12 Months (%)",
+    y = "Model",
+    title = "Crude vs. Adjusted Association"
+  ) +
+  theme_minimal()
 ```
 
-`fct_rev()` reverses the order of the models so that Model 1 is at the top.
+# Part 5: Interpreting the Results
 
-| Model                         | SGLT2i vs DPP-4i (95% CI) | Change from the previous model  | What the model closes (DAG)          |
-|-------------------------------|---------------------------|---------------------------------|--------------------------------------|
-| 1\. Crude                     | −0.27 (−0.42 to −0.11)    | (none)                          | Nothing: all confounding paths open  |
-| 2\. + Age                     | −0.24 (−0.40 to −0.09)    | Closer to 0                     | The age path                         |
-| 3\. + Age, baseline HbA1c     | −0.37 (−0.49 to −0.25)    | Further from 0                  | The age and baseline HbA1c paths     |
-| 4\. + All confounders         | −0.36 (−0.48 to −0.24)    | Very little change              | All the paths in our DAG             |
+Now that we have fitted crude and adjusted regression models, let's compare the results and consider what they mean.
 
-# Part 5: Interpreting the Results (about 10 minutes)
+## 5.1 Comparing Crude and Adjusted Estimates
 
-## 5.1 Which model best represents the causal effect?
+**Question 1:** Compare the crude and adjusted estimates for SGLT2i versus DPP-4i. Explain how adjustment changed the magnitude and direction of the estimated association (toward or away from 0), and whether the conclusion about statistical significance changed. Interpret the 95% confidence intervals and p-values. (4–5 sentences)
 
-**Model 4**, because it adjusts for **all the common causes** of the exposure and the outcome in our DAG. It closes all the confounding paths we drew.
+*Write your answer here.*
 
-If our DAG is **correct and complete** (there are no important confounders we did not measure, such as diabetes duration from Section 2.4), then Model 4's estimate is **unbiased** and can be interpreted as the **causal effect** of SGLT2i compared with DPP-4i. In real observational studies, we can never be completely sure that there are no unmeasured confounders.
+## 5.2 Understanding Confounding
 
-## 5.2 Did adjustment always move the estimate in the same direction?
+**Question 2:** Why is the adjusted model generally more appropriate than the crude model for estimating the effect of drug choice on HbA1c at 12 months in this observational study? (2–3 sentences)
 
-**No.** Adjusting for age moved the estimate **toward 0**, and adjusting for baseline HbA1c moved it **away from 0**. A confounder can make an association look **stronger** or **weaker** than the true effect (it can even reverse its direction), depending on how the confounder is related to the exposure and the outcome.
+*Write your answer here.*
 
-So we choose what to adjust for using **causal reasoning** (the DAG), **not** by whether the coefficient changes, and **not** by whether the confounder's p-value is small.
+# Part 6: Exploring Confounding Through Stratification (Optional)
 
-## 5.3 Significance does not protect against confounding
+In Part 4, we adjusted for potential confounders using multiple linear regression. Another way to explore confounding is through **stratification**, where we examine the association within different groups of patients.
 
-All four models gave a statistically significant result (every CI excludes 0). But the crude estimate (−0.27) was **biased**: it underestimated the adjusted difference by about a quarter.
+Let's explore whether the association between drug choice and HbA1c at 12 months differs across age groups.
 
--   A **CI** and a **p-value** describe **random error** (chance): how precise the estimate is.
--   They tell you **nothing** about **systematic error** (bias), such as confounding. A very precise estimate can still be precisely wrong.
+## 6.1 Create Age Groups
 
-That is why we need both: causal reasoning to deal with bias, and CIs and p-values to deal with chance.
+We will divide patients into two age groups: 1) **Under 65 years**, 2) **65 years and older**
 
-## 5.4 Your turn
-
-Fit a model of `hba1c_12m` on `drug` adjusted for **`prior_cvd` only**. How does the `drugSGLT2i` estimate compare with the crude estimate? Is it statistically significant? Is the `prior_cvd` coefficient statistically significant, and does that change whether prior CVD is a confounder?
-
-```{r}
-# Write your code here
-
-```
-
-**Solution:**
-
-``` r
-model_cvd <- lm(hba1c_12m ~ drug + prior_cvd, data = diab)
-tidy(model_cvd, conf.int = TRUE)
-```
-
-The adjusted estimate is **−0.25** (95% CI −0.40 to −0.09; p = 0.002), slightly closer to 0 than the crude −0.27. It is still statistically significant (the CI excludes 0). The `prior_cvd` coefficient is −0.14 (95% CI −0.33 to 0.05; p = 0.14), which is **not** statistically significant. This does **not** change whether prior CVD is a confounder: that is decided by the causal picture (it affects drug choice and blood sugar control), not by its p-value.
-
-# Part 6: Showing Confounding with Stratified 2×2 Tables (about 15 minutes)
-
-## 6.1 Why use 2×2 tables?
-
-In class (and on exams), you also show confounding with **2×2 tables**, by comparing:
-
-1.  The **crude** measure of association (one 2×2 table for everyone).
-2.  The **stratum-specific** measures (a separate 2×2 table for each level of the possible confounder).
-3.  The **Mantel–Haenszel (MH)** pooled estimate, which combines the strata into one **adjusted** estimate.
-
-If the MH estimate **differs** from the crude estimate, confounding is **present in that dataset**. If they are **similar**, there is no (or very little) confounding.
-
-This does **not** change the definition of a confounder (a common cause). It is a practical way to **show the effect** of confounding with numbers.
-
-## 6.2 Set up the variables
-
-2×2 tables need a **binary** outcome and a **binary** confounder. As in Tutorial 2's Supplemental section, the outcome is whether the patient reached the target of **HbA1c below 7%** at 12 months. We split baseline HbA1c into two groups: **High** (8.5% or above) and **Low** (below 8.5%).
+We can use `cut()` to create these categories.
 
 ```{r}
 diab <- diab |>
   mutate(
-    hba1c_target   = if_else(hba1c_12m < 7, "Yes", "No"),
-    baseline_group = if_else(baseline_hba1c >= 8.5, "High", "Low")
+    age_group = cut(
+      age,
+      breaks = c(-Inf, 65, Inf),
+      right = FALSE,
+      labels = c("Under 65", "65+")
+    )
   )
 ```
 
-## 6.3 The crude 2×2 table and odds ratio
+## 6.2 Compare Drug Choice Across Age Groups
 
-`table()` makes a 2×2 table. The first variable goes in the rows and the second in the columns. The `name =` parts label the rows and columns:
-
-```{r}
-crude_table <- table(drug = diab$drug, reached_target = diab$hba1c_target)
-crude_table
-```
-
-The crude odds ratio is the odds of reaching the target in the SGLT2i group divided by the odds in the DPP-4i group. The odds are the number who reached the target (`Yes`) divided by the number who did not (`No`):
+First, let's examine how drug choice differs between age groups using `table()`.
 
 ```{r}
-(112 / 158) / (67 / 163)
+age_drug_table <- table(diab$age_group, diab$drug)
+
+age_drug_table
 ```
 
-**Crude OR = 1.72.** This is the same as the logistic regression in Tutorial 2 (95% CI 1.19 to 2.51).
-
-## 6.4 Stratified 2×2 tables
-
-Adding a third variable to `table()` makes a separate 2×2 table for each level of it:
+Next, calculate the percentage of patients receiving each drug within each age group.
 
 ```{r}
-strat_table <- table(drug = diab$drug, reached_target = diab$hba1c_target,
-                     baseline = diab$baseline_group)
-strat_table
+round(prop.table(age_drug_table, margin = 1) * 100, 1)
 ```
 
-Calculate the **stratum-specific** odds ratios in the same way:
+Here, `prop.table(..., margin = 1)` calculates **row percentages**, allowing us to compare drug prescribing patterns between age groups.
+
+## 6.3 Your Turn
+
+**Question:** Based on the count and percentage tables, how does drug choice differ between patients under 65 and those aged 65 or older? What do these findings suggest about the relationship between age and drug choice? (2–3 sentences)
+
+*Write your answer here.*
+
+# Part 7: Solutions to Practice Exercises
+
+**2.2 Identifying Potential Confounders**
+
+| Variable | Influence on drug choice | Influence on HbA1c at 12 months |
+|----|----|----|
+| **Baseline HbA1c** | Doctors may consider baseline HbA1c when selecting a medication. | Patients with higher baseline HbA1c may still have higher HbA1c after treatment. |
+| **Age** | Age may influence drug selection due to differences in treatment risks and tolerability. | Age may influence glycemic control and treatment response. |
+| **eGFR (kidney function)** | Kidney function may influence drug selection due to differences in medication effectiveness and prescribing recommendations. | Kidney function may influence glucose regulation and HbA1c measurements. |
+| **Prior cardiovascular disease (CVD)** | Patients with CVD may be more likely to receive an SGLT2 inhibitor because of its cardiovascular benefits. | Prior CVD may be associated with factors that influence glycemic control, such as diabetes severity and other health conditions. |
+
+**Interpretation:** If these characteristics differ between treatment groups, the crude association may partly reflect pre-existing patient differences rather than the effect of the drug itself.
+
+*Note: These are potential confounders. Whether each variable is a true confounder depends on the underlying causal relationships.*
+
+**2.3 Beyond the Dataset**
+
+**Example: Diabetes duration**
+
+-   **Influence on drug choice:** Doctors may consider how long a patient has had diabetes when selecting additional treatment.
+-   **Influence on HbA1c:** Patients with longer diabetes duration may have more difficulty maintaining glycemic control.
+
+Therefore, diabetes duration could be a **potential confounder** because it may influence both treatment choice and HbA1c at 12 months.
+
+Since diabetes duration is not measured in our dataset, we cannot directly adjust for it. This illustrates the possibility of **unmeasured confounding**.
+
+**3.1 Compare Patient Characteristics**
+
+Compared with the DPP-4i group, patients who started an SGLT2i had a **higher** baseline HbA1c (8.35% vs 8.18%), were **younger** (60.6 vs 64.2 years), had **better** kidney function (eGFR 81.7 vs 77.7), and were **more likely** to have prior CVD (27% vs 16%). The two groups were **not comparable** before they started the drug.
+
+**3.4 Your Turn**
+
+**a) Age by Drug Group**
 
 ```{r}
-# High baseline HbA1c stratum
-(18 / 95) / (7 / 74)
-
-# Low baseline HbA1c stratum
-(94 / 63) / (60 / 89)
+ggplot(diab, aes(x = drug, y = age)) +
+  geom_boxplot(fill = "orange") +
+  labs(
+    x = "Drug started",
+    y = "Age (years)",
+    title = "Age by Drug Group"
+  ) +
+  theme_minimal()
 ```
 
-To get a 95% CI and a p-value for each stratum, fit a logistic regression within each stratum. `filter()` keeps only the patients in one stratum:
+**Answer:** Patients in the DPP-4i group tended to be older than those in the SGLT2i group (mean age 64.2 vs. 60.6 years).
+
+**b) Age vs. HbA1c at 12 Months**
 
 ```{r}
-diab <- diab |>
-  mutate(target_01 = if_else(hba1c_target == "Yes", 1, 0))
-
-# High stratum
-glm(target_01 ~ drug, data = filter(diab, baseline_group == "High"), family = binomial) |>
-  tidy(conf.int = TRUE, exponentiate = TRUE)
-
-# Low stratum
-glm(target_01 ~ drug, data = filter(diab, baseline_group == "Low"), family = binomial) |>
-  tidy(conf.int = TRUE, exponentiate = TRUE)
+ggplot(diab, aes(x = age, y = hba1c_12m)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(
+    x = "Age (years)",
+    y = "HbA1c at 12 Months (%)",
+    title = "Age vs. HbA1c at 12 Months"
+  ) +
+  theme_minimal()
 ```
 
-| Stratum                 | Patients | OR (95% CI)        | p-value |
-|-------------------------|----------|--------------------|---------|
-| High baseline HbA1c     | 194      | 2.00 (0.83 to 5.38) | 0.14    |
-| Low baseline HbA1c      | 306      | 2.21 (1.41 to 3.51) | \< 0.001 |
+**Answer:** Patients in the DPP-4i group tended to be older, indicating an association between age and drug choice. If the scatterplot also shows an association between age and HbA1c at 12 months, this would support the possibility that age is a confounder. Differences in age between treatment groups could therefore influence the crude association between drug choice and HbA1c outcomes.
 
-**Notes on these results:**
+**5.1 Comparing Crude and Adjusted Estimates**
 
--   The two stratum-specific ORs are **similar** to each other (2.00 and 2.21). This means it is reasonable to combine them into one pooled estimate.
--   The High stratum's CI **includes 1**, so on its own it is not statistically significant. But its OR (2.00) is almost the same as the Low stratum's. The CI is **wide** because the High stratum has fewer patients and only 25 reached the target. This is a good example of **"not significant" not meaning "no effect"**.
+**Question 1:** The crude estimate was −0.27 percentage points (95% CI −0.42 to −0.11), while the adjusted estimate was −0.36 percentage points (95% CI −0.48 to −0.24). After adjustment, the estimate moved further away from zero, suggesting that the crude model may have underestimated the negative association between SGLT2i use and HbA1c at 12 months. Both associations were statistically significant (p \< 0.001), as their 95% confidence intervals excluded zero. Therefore, adjustment changed the magnitude of the association but not the conclusion about statistical significance.
 
-## 6.5 The Mantel–Haenszel odds ratio
+**5.2 Understanding Confounding**
 
-`mantelhaen.test()` calculates the MH pooled OR across the strata, with a 95% CI and a p-value:
+**Question 2** The adjusted model accounts for potential confounders, including age, baseline HbA1c, eGFR, and prior CVD, which may influence both drug choice and HbA1c outcomes. This helps reduce confounding and provides a more appropriate estimate of the association between treatment and HbA1c at 12 months. However, unmeasured confounding may still affect the results.
 
-```{r}
-mantelhaen.test(strat_table)
-```
+**6.3 Suggested Answer**
 
-The **common odds ratio** is the MH OR: **2.17** (95% CI 1.44 to 3.27; p \< 0.001).
-
-## 6.6 Compare and conclude
-
-| Measure                 | OR (95% CI)          |
-|-------------------------|----------------------|
-| Crude                   | 1.72 (1.19 to 2.51)  |
-| Stratum: High baseline  | 2.00 (0.83 to 5.38)  |
-| Stratum: Low baseline   | 2.21 (1.41 to 3.51)  |
-| **Mantel–Haenszel**     | **2.17 (1.44 to 3.27)** |
-
-1.  **Crude:** OR 1.72.
-2.  **Stratum-specific and MH (adjusted):** OR 2.00 and 2.21 in the strata, and 2.17 pooled.
-3.  **Compare:** The MH OR (2.17) is noticeably further from 1 than the crude OR (1.72).
-4.  **Conclusion:** The crude and adjusted estimates differ, so **confounding by baseline HbA1c is present** in this dataset. The crude OR **underestimated** the association, just as the crude mean difference did in Part 4.
-
-> After adjusting for baseline HbA1c (High vs Low), patients who started an SGLT2i had **2.17 times the odds** of reaching an HbA1c below 7% at 12 months compared with patients who started a DPP-4i (MH OR 2.17; 95% CI 1.44 to 3.27; p \< 0.001).
-
-**Note:** Splitting a continuous confounder into two groups only partly removes its confounding, because patients within each group can still differ (for example, 8.5% vs 10.5%). This is called **residual confounding**. Regression with the confounder kept as a continuous variable avoids this.
-
-## 6.7 Your turn
-
-Use logistic regression to estimate the OR for reaching the HbA1c target, adjusted for **all four confounders** (age, baseline HbA1c as a continuous variable, eGFR and prior CVD). Compare it with the crude OR (1.72) and the MH OR (2.17).
-
-```{r}
-# Write your code here
-
-```
-
-**Solution:**
-
-``` r
-model_logit_adj <- glm(target_01 ~ drug + age + baseline_hba1c + egfr + prior_cvd,
-                       data = diab, family = binomial)
-tidy(model_logit_adj, conf.int = TRUE, exponentiate = TRUE)
-```
-
-The fully adjusted OR is **2.65** (95% CI 1.67 to 4.27; p \< 0.001). It is even further from 1 than the MH OR (2.17), because keeping baseline HbA1c as a continuous variable removes the residual confounding left by splitting it into High and Low, and the model also adjusts for the other confounders.
+The tables suggest that patients aged 65 or older were more likely to receive a DPP-4i, while younger patients were more likely to receive an SGLT2i. This indicates that age may influence drug choice, supporting one of the relationships needed for age to be a potential confounder.
 
 # Wrap-Up
 
@@ -551,14 +412,3 @@ Key messages:
 -   **Adjusting** for confounders (in regression, or by stratifying and pooling with Mantel–Haenszel) **closes** the confounding paths. The difference between the crude and adjusted estimates **shows** how much confounding there was in that dataset.
 -   Confounding can push an estimate **toward or away from** the null. In our data, age pushed it one way and baseline HbA1c the other.
 -   **CIs and p-values describe chance, not bias.** A statistically significant crude estimate can still be confounded.
-
-Before you leave, check that you can:
-
--   Define a confounder and explain why a variable is a confounder using a DAG
--   Make a boxplot or stacked bar chart to show how a confounder is related to the exposure
--   Add confounders to a model with `+` and interpret the adjusted estimate
--   Compare crude and adjusted estimates, and say which direction the estimate moved
--   Calculate crude, stratum-specific and Mantel–Haenszel odds ratios, and state whether confounding is present
--   Use 95% CIs and p-values to decide whether each estimate is statistically significant
-
-Well done!
