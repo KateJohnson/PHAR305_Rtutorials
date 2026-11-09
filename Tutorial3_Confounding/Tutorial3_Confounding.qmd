@@ -86,27 +86,51 @@ In our diabetes study, several patient characteristics may influence both treatm
 
 Based on the potential confounders identified in Part 2, let's explore how they relate to the **exposure (drug choice)** and **outcome (HbA1c at 12 months)** using summary tables and plots.
 
+
 ## 3.1 Compare Patient Characteristics
 
-A common first step in observational studies is to compare patient characteristics between exposure groups. This is often presented as **Table 1** in published research.
+A common first step in observational studies is to compare patient characteristics between exposure groups.
 
-Run the code below to summarize the patient characteristics by drug group.
+# Continuous variables are commonly summarized using the **mean and standard deviation (SD)**:
+
+- **Mean:** The average value of a variable.
+- **Standard deviation (SD):** Describes how spread out the values are around the mean. (A larger SD indicates greater variability.)
 
 ```{r}
 diab |>
   group_by(drug) |>
   summarise(
     n = n(),
-    mean_baseline_hba1c = mean(baseline_hba1c),
-    mean_age = mean(age),
-    mean_egfr = mean(egfr),
-    percent_prior_cvd = mean(prior_cvd == "Yes") * 100
+    mean_baseline_hba1c = mean(baseline_hba1c, na.rm = TRUE),
+    sd_baseline_hba1c = sd(baseline_hba1c, na.rm = TRUE),
+    mean_age = mean(age, na.rm = TRUE),
+    sd_age = sd(age, na.rm = TRUE),
+    mean_egfr = mean(egfr, na.rm = TRUE),
+    sd_egfr = sd(egfr, na.rm = TRUE),
+    percent_prior_cvd = mean(prior_cvd == "Yes", na.rm = TRUE) * 100
   )
 ```
 
-**Question 1:** Based on the table, which patient characteristics differ between the SGLT2i and DPP-4i groups? Briefly describe the differences.
+# Categorical variables can be summarized using counts (n) and percentages (%).
 
-*Write your answer here.*
+- For example, `prior_cvd` indicates whether a patient has a history of cardiovascular disease ("Yes" or "No").
+
+```{r}
+diab |>
+  group_by(drug) |>
+  summarise(
+    n_prior_cvd = sum(prior_cvd == "Yes", na.rm = TRUE),
+    percent_prior_cvd = mean(prior_cvd == "Yes", na.rm = TRUE) * 100
+  )
+```
+**Question 1:** Based on the table, which patient characteristics differ between the SGLT2i and DPP-4i groups? Briefly describe the differences using the mean values and percentages.
+
+*Your answer*
+
+**Question 2:** Compare the standard deviations of baseline HbA1c, age, and eGFR between the two drug groups. What do these values tell you about the variability of patient characteristics within each group?
+
+*Your answer*
+
 
 ## 3.2 Visualizing Potential Confounders
 
@@ -357,7 +381,12 @@ Since diabetes duration is not measured in our dataset, we cannot directly adjus
 
 **3.1 Compare Patient Characteristics**
 
+Question 1 
 Compared with the DPP-4i group, patients who started an SGLT2i had a **higher** baseline HbA1c (8.35% vs 8.18%), were **younger** (60.6 vs 64.2 years), had **better** kidney function (eGFR 81.7 vs 77.7), and were **more likely** to have prior CVD (27% vs 16%). The two groups were **not comparable** before they started the drug.
+
+Question 2
+
+The standard deviations of baseline HbA1c, age, and eGFR indicate how much patient characteristics vary within each drug group. A larger SD indicates greater variability, meaning patients have more widely spread values around the mean. A smaller SD indicates that values are more closely clustered around the mean. By comparing the SDs between the SGLT2i and DPP-4i groups, we can identify which group has greater variability in each characteristic.
 
 **3.4 Your Turn**
 
