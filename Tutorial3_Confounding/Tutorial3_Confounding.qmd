@@ -70,7 +70,7 @@ In our diabetes study, several patient characteristics may influence both treatm
 **Question 1:** Using the baseline HbA1c example, complete the table below. Explain how each variable might influence both drug choice and HbA1c at 12 months, and consider why ignoring these differences could lead to a misleading treatment comparison.
 
 | Variable | Influence on drug choice | Influence on HbA1c at 12 months |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | **Baseline HbA1c (Example)** | Doctors may consider baseline HbA1c when selecting a medication. | Patients with higher baseline HbA1c may still have higher HbA1c after treatment. |
 | **Age** |  |  |
 | **eGFR (kidney function)** |  |  |
@@ -86,15 +86,14 @@ In our diabetes study, several patient characteristics may influence both treatm
 
 Based on the potential confounders identified in Part 2, let's explore how they relate to the **exposure (drug choice)** and **outcome (HbA1c at 12 months)** using summary tables and plots.
 
-
 ## 3.1 Compare Patient Characteristics
 
 A common first step in observational studies is to compare patient characteristics between exposure groups.
 
 # Continuous variables are commonly summarized using the **mean and standard deviation (SD)**:
 
-- **Mean:** The average value of a variable.
-- **Standard deviation (SD):** Describes how spread out the values are around the mean. (A larger SD indicates greater variability.)
+-   **Mean:** The average value of a variable.
+-   **Standard deviation (SD):** Describes how spread out the values are around the mean. (A larger SD indicates greater variability.)
 
 ```{r}
 diab |>
@@ -113,7 +112,7 @@ diab |>
 
 # Categorical variables can be summarized using counts (n) and percentages (%).
 
-- For example, `prior_cvd` indicates whether a patient has a history of cardiovascular disease ("Yes" or "No").
+-   For example, `prior_cvd` indicates whether a patient has a history of cardiovascular disease ("Yes" or "No").
 
 ```{r}
 diab |>
@@ -123,6 +122,7 @@ diab |>
     percent_prior_cvd = mean(prior_cvd == "Yes", na.rm = TRUE) * 100
   )
 ```
+
 **Question 1:** Based on the table, which patient characteristics differ between the SGLT2i and DPP-4i groups? Briefly describe the differences using the mean values and percentages.
 
 *Your answer*
@@ -130,7 +130,6 @@ diab |>
 **Question 2:** Compare the standard deviations of baseline HbA1c, age, and eGFR between the two drug groups. What do these values tell you about the variability of patient characteristics within each group?
 
 *Your answer*
-
 
 ## 3.2 Visualizing Potential Confounders
 
@@ -305,60 +304,79 @@ Now that we have fitted crude and adjusted regression models, let's compare the 
 
 *Write your answer here.*
 
-# Part 6: Exploring Confounding Through Stratification (Optional)
+# Part 6: Communicating Regression Results
 
-In Part 4, we adjusted for potential confounders using multiple linear regression. Another way to explore confounding is through **stratification**, where we examine the association within different groups of patients.
+In Part 4, we fitted an adjusted linear regression model to examine the association between drug choice and HbA1c at 12 months.
 
-Let's explore whether the association between drug choice and HbA1c at 12 months differs across age groups.
+In research, regression results are often presented in a **publication-ready table** containing variable names, effect estimates, 95% confidence intervals, and p-values.
 
-## 6.1 Create Age Groups
+## 6.1 Extract Regression Results
 
-We will divide patients into two age groups: 1) **Under 65 years**, 2) **65 years and older**
-
-We can use `cut()` to create these categories.
+We can use `tidy()` from the `broom` package to extract the regression results, including 95% confidence intervals.
 
 ```{r}
-diab <- diab |>
-  mutate(
-    age_group = cut(
-      age,
-      breaks = c(-Inf, 65, Inf),
-      right = FALSE,
-      labels = c("Under 65", "65+")
-    )
-  )
+# Extract adjusted regression results
+pub_table <- tidy(model_adjusted, conf.int = TRUE)
+
+pub_table
 ```
 
-## 6.2 Compare Drug Choice Across Age Groups
+## 6.2 Create a Publication-Ready Table
 
-First, let's examine how drug choice differs between age groups using `table()`.
+Next, we will make the table easier to read by adding descriptive variable names, formatting confidence intervals, and rounding the results.
 
 ```{r}
-age_drug_table <- table(diab$age_group, diab$drug)
+# Remove the intercept
+pub_table <- pub_table |>
+  filter(term != "(Intercept)")
 
-age_drug_table
+# Create readable variable names
+pub_table$Variable <- pub_table$term
+
+pub_table$Variable[pub_table$term == "drugSGLT2i"] <- "SGLT2i (vs. DPP-4i)"
+pub_table$Variable[pub_table$term == "age"] <- "Age (years)"
+pub_table$Variable[pub_table$term == "baseline_hba1c"] <- "Baseline HbA1c (%)"
+pub_table$Variable[pub_table$term == "egfr"] <- "eGFR"
+pub_table$Variable[pub_table$term == "prior_cvdYes"] <- "Prior CVD (Yes vs. No)"
+
+# Format regression estimates
+pub_table$Estimate <- round(pub_table$estimate, 3)
+
+# Format 95% confidence intervals
+pub_table$CI <- paste0(
+  "(", round(pub_table$conf.low, 3),
+  ", ", round(pub_table$conf.high, 3), ")"
+)
+
+# Format p-values
+pub_table$P_value <- ifelse(
+  pub_table$p.value < 0.001,
+  "< 0.001",
+  sprintf("%.3f", pub_table$p.value)
+)
+
+# Select and rename columns
+pub_table <- pub_table[, c("Variable", "Estimate", "CI", "P_value")]
+
+colnames(pub_table) <- c("Variable", "Estimate", "95% CI", "P-value")
+
+# Display the formatted table
+knitr::kable(
+  pub_table,
+  caption = "Adjusted Linear Regression Results for HbA1c at 12 Months"
+)
 ```
 
-Next, calculate the percentage of patients receiving each drug within each age group.
+The final table presents the adjusted regression coefficients, 95% confidence intervals, and p-values in a format suitable for a research report.
 
-```{r}
-round(prop.table(age_drug_table, margin = 1) * 100, 1)
-```
-
-Here, `prop.table(..., margin = 1)` calculates **row percentages**, allowing us to compare drug prescribing patterns between age groups.
-
-## 6.3 Your Turn
-
-**Question:** Based on the count and percentage tables, how does drug choice differ between patients under 65 and those aged 65 or older? What do these findings suggest about the relationship between age and drug choice? (2–3 sentences)
-
-*Write your answer here.*
+**Note:** For linear regression, the coefficients represent mean differences, with a null value of 0. For logistic regression, use `tidy(model, conf.int = TRUE, exponentiate = TRUE)` to obtain odds ratios, with a null value of 1.
 
 # Part 7: Solutions to Practice Exercises
 
 **2.2 Identifying Potential Confounders**
 
 | Variable | Influence on drug choice | Influence on HbA1c at 12 months |
-|----|----|----|
+|------------------------|------------------------|------------------------|
 | **Baseline HbA1c** | Doctors may consider baseline HbA1c when selecting a medication. | Patients with higher baseline HbA1c may still have higher HbA1c after treatment. |
 | **Age** | Age may influence drug selection due to differences in treatment risks and tolerability. | Age may influence glycemic control and treatment response. |
 | **eGFR (kidney function)** | Kidney function may influence drug selection due to differences in medication effectiveness and prescribing recommendations. | Kidney function may influence glucose regulation and HbA1c measurements. |
@@ -381,8 +399,7 @@ Since diabetes duration is not measured in our dataset, we cannot directly adjus
 
 **3.1 Compare Patient Characteristics**
 
-Question 1 
-Compared with the DPP-4i group, patients who started an SGLT2i had a **higher** baseline HbA1c (8.35% vs 8.18%), were **younger** (60.6 vs 64.2 years), had **better** kidney function (eGFR 81.7 vs 77.7), and were **more likely** to have prior CVD (27% vs 16%). The two groups were **not comparable** before they started the drug.
+Question 1 Compared with the DPP-4i group, patients who started an SGLT2i had a **higher** baseline HbA1c (8.35% vs 8.18%), were **younger** (60.6 vs 64.2 years), had **better** kidney function (eGFR 81.7 vs 77.7), and were **more likely** to have prior CVD (27% vs 16%). The two groups were **not comparable** before they started the drug.
 
 Question 2
 
