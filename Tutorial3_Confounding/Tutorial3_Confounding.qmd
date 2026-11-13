@@ -3,10 +3,7 @@ title: "Tutorial 3: Confounding"
 subtitle: "PHAR 305: Introduction to Biostatistics"
 author: "Your Name"
 date: January 25, 2027
-format:
-  html:
-    toc: true
-    embed-resources: true
+format: gfm
 ---
 
 # Welcome
@@ -35,7 +32,7 @@ As before, we use DPP-4i as the reference group.
 library(tidyverse)
 library(broom)
 
-diab <- read_csv("data/diabetes_cohort.csv") |>
+diab <- read_csv("data/diabetes_cohort.csv") %>%
   mutate(drug = factor(drug, levels = c("DPP-4i", "SGLT2i")))
 ```
 
@@ -96,8 +93,8 @@ A common first step in observational studies is to compare patient characteristi
 -   **Standard deviation (SD):** Describes how spread out the values are around the mean. (A larger SD indicates greater variability.)
 
 ```{r}
-diab |>
-  group_by(drug) |>
+diab %>%
+  group_by(drug) %>%
   summarise(
     n = n(),
     mean_baseline_hba1c = mean(baseline_hba1c, na.rm = TRUE),
@@ -115,8 +112,8 @@ diab |>
 -   For example, `prior_cvd` indicates whether a patient has a history of cardiovascular disease ("Yes" or "No").
 
 ```{r}
-diab |>
-  group_by(drug) |>
+diab %>%
+  group_by(drug) %>%
   summarise(
     n_prior_cvd = sum(prior_cvd == "Yes", na.rm = TRUE),
     percent_prior_cvd = mean(prior_cvd == "Yes", na.rm = TRUE) * 100
@@ -228,10 +225,11 @@ Now, we will use **multiple linear regression** to adjust for potential confound
 To adjust for potential confounders, we add them to the regression formula using `+`:
 
 ```{r}
+#| eval: false
 lm(outcome ~ exposure + confounder1 + confounder2, data = ...)
 ```
 
-We can adjust for **age, baseline HbA1c, eGFR, and prior CV**D, which we identified as potential confounders in Part 2.
+We can adjust for **age, baseline HbA1c, eGFR, and prior CVD**, which we identified as potential confounders in Part 2.
 
 ```{r}
 model_adjusted <- lm(
@@ -263,8 +261,8 @@ comparison <- bind_rows(
   "Crude" = tidy(model1, conf.int = TRUE),
   "Adjusted" = tidy(model_adjusted, conf.int = TRUE),
   .id = "model"
-) |>
-  filter(term == "drugSGLT2i") |>
+) %>%
+  filter(term == "drugSGLT2i") %>%
   select(model, estimate, conf.low, conf.high, p.value)
 
 comparison
@@ -327,7 +325,7 @@ Next, we will make the table easier to read by adding descriptive variable names
 
 ```{r}
 # Remove the intercept
-pub_table <- pub_table |>
+pub_table <- pub_table %>%
   filter(term != "(Intercept)")
 
 # Create readable variable names

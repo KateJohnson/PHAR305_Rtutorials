@@ -1,0 +1,77 @@
+---
+title: "Visualization Basics"
+subtitle: "PHAR 305: Introduction to Biostatistics"
+author: "Your Name"
+format: gfm
+---
+
+# Welcome
+
+In this tutorial you will make simple plots with **ggplot2** (part of the tidyverse):
+
+1.  A **histogram** of a continuous variable.
+2.  A **bar chart** of a categorical variable.
+3.  A **boxplot** comparing a continuous outcome between groups.
+
+We use the same simulated diabetes dataset as Tutorial 2. See Tutorial 2 for a description of the variables.
+
+# Part 1: Load the Packages and Data
+
+```{r}
+library(tidyverse)
+
+diab <- read_csv("data/diabetes_cohort.csv") %>%
+  mutate(drug = factor(drug, levels = c("DPP-4i", "SGLT2i")))
+```
+
+# Part 2: Visualize the Outcome and Exposure
+
+We will use **ggplot2** (part of the tidyverse) to visualize our data. The `ggplot()` function specifies the dataset, `aes()` selects the variables for the axes, `geom_...()` determines the type of plot, and `labs()` adds labels and titles.
+
+## 2.1 Histogram of a Continuous Variable
+
+A **histogram** shows the distribution of a continuous variable.
+
+```{r}
+ggplot(diab, aes(x = hba1c_12m)) +
+  geom_histogram(binwidth = 0.25, fill = "steelblue", colour = "white") +
+  labs(
+    x = "HbA1c at 12 months (%)",
+    y = "Number of patients",
+    title = "Distribution of HbA1c at 12 months"
+  )
+```
+
+## 2.2 Bar Chart of a Categorical Variable
+
+A **bar chart** shows the number of observations in each category.
+
+```{r}
+ggplot(diab, aes(x = drug)) +
+  geom_bar(fill = "steelblue") +
+  labs(
+    x = "Drug started",
+    y = "Number of patients",
+    title = "Patients in Each Drug Group"
+  )
+```
+
+## 2.3 Comparing the Outcome by Treatment Group
+
+A **boxplot** compares the distribution of a continuous outcome across categorical groups. The line inside each box represents the median, while the box represents the interquartile range (IQR).
+
+```{r}
+ggplot(diab, aes(x = drug, y = hba1c_12m)) +
+  geom_boxplot(fill = "steelblue") +
+  labs(
+    x = "Drug started",
+    y = "HbA1c at 12 months (%)",
+    title = "HbA1c at 12 Months by Drug Group"
+  )
+```
+
+The SGLT2i group appears to have a slightly lower HbA1c at 12 months. In Tutorial 2, we use regression to estimate this difference.
+
+# Wrap-Up
+
+Before you leave, check that you can make a histogram, a bar chart and a boxplot with `ggplot()`, and add axis labels and a title with `labs()`.
