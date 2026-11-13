@@ -64,9 +64,9 @@ If your Mac is older than this, use the **first** option below that works for yo
 2.  **If you cannot update and have macOS 12 (Monterey) or 13 (Ventura),** install older versions of R and RStudio:
     -   **R (Apple Silicon only):** Go to the [CRAN older R builds for Apple Silicon](https://cran.r-project.org/bin/macosx/big-sur-arm64/base/) page and download the newest file named **`R-4.5.x-arm64.pkg`**. Intel Macs can use the normal R download from Section 1a.
     -   **RStudio:** Download an older version from the [RStudio Builds](https://dailies.rstudio.com/rstudio/) page. Use **RStudio 2025.09.1** for macOS 13, or **RStudio 2024.09.1** for macOS 12. Posit's [compatibility table](https://docs.posit.co/supported-versions/rstudio.html) lists the matching version for each macOS release.
-3.  **If you have macOS 11 or older, or the steps above do not work,** use [Posit Cloud](https://posit.cloud/) instead. It runs RStudio in your web browser, so you do not need to install anything. Create a free account, start a **New RStudio Project**, and then follow [Section 3](#3-installing-and-loading-r-packages-all-users) as normal. The free plan has a monthly usage limit, so log out when you are finished.
+3.  **If you have macOS 11 or older, or the steps above do not work,** use Posit Cloud instead. See [Section 3](#3-alternative-posit-cloud-no-installation).
 
-Next, go to [Section 3](#3-installing-and-loading-r-packages-all-users) to install the required R packages.
+Next, go to [Section 4](#4-installing-and-loading-r-packages-all-users) to install the required R packages.
 
 ## 2. Installation (Windows)
 
@@ -100,22 +100,44 @@ To check your Windows version, click **Start** → **Settings** → **System** �
 -   **Windows 11:** No changes needed. Follow Sections 2a and 2b as normal.
 -   **Windows 10:** R works on Windows 10. Try installing the current version of RStudio first, because it may still work. If RStudio will not install or open:
     1.  **Update to Windows 11 (recommended)** if your computer is eligible. Go to **Start** → **Settings** → **Windows Update**. The upgrade is free.
-    2.  If you cannot update, use [Posit Cloud](https://posit.cloud/) (see below).
--   **Windows 8.1 or older:** R and RStudio no longer support these versions of Windows. Use [Posit Cloud](https://posit.cloud/) instead.
+    2.  If you cannot update, use Posit Cloud (see [Section 3](#3-alternative-posit-cloud-no-installation)).
+-   **Windows 8.1 or older:** R and RStudio no longer support these versions of Windows. Use Posit Cloud instead (see [Section 3](#3-alternative-posit-cloud-no-installation)).
 
-**Posit Cloud** runs RStudio in your web browser, so you do not need to install anything. Create a free account, start a **New RStudio Project**, and then follow [Section 3](#3-installing-and-loading-r-packages-all-users) as normal. The free plan has a monthly usage limit, so log out when you are finished.
+Next, go to [Section 4](#4-installing-and-loading-r-packages-all-users) to install the required R packages.
 
-Next, go to [Section 3](#3-installing-and-loading-r-packages-all-users) to install the required R packages.
+## 3. Alternative: Posit Cloud (No Installation)
 
-## 3. Installing and Loading R Packages (All Users)
+[Posit Cloud](https://posit.cloud/) runs RStudio in your web browser, so you can start working **immediately** without installing anything. It is a good way to get started quickly, or a backup if your computer cannot run R and RStudio. However, **installing R and RStudio on your own computer (Sections 1–2) is the recommended option** for this course.
 
-### 3a. Where to Type R Code
+1.  Create a free account at [posit.cloud](https://posit.cloud/).
+2.  Click **New Project** → **New RStudio Project**.
+3.  Continue from [Section 4](#4-installing-and-loading-r-packages-all-users) as normal. Each Posit Cloud project is separate, so you need to install the packages again in every new project.
+
+### 3a. Free Plan Limit: 25 Compute Hours per Month
+
+The free plan includes only **25 compute hours per month**. If you use them up, you cannot open your projects until the next month starts.
+
+Compute hours are counted for the whole time a project is open, even if you are not running any code, so with the default settings 1 hour open uses 1 compute hour. **Close the project when you are finished** rather than leaving it open in a browser tab.
+
+### 3b. Getting Files into Posit Cloud
+
+Posit Cloud runs on a remote server, so it cannot see files on your computer. To get tutorial files and datasets into your project:
+
+-   **Upload from your computer:** In the **Files** pane, click **Upload** and choose the file. To upload several files at once, you can put them in a `.zip` file first. It will be extracted automatically.
+-   **From the internet:** Read a dataset directly from its web address, for example `read_csv("https://.../data.csv")`.
+-   **From a GitHub repository:** Click **New Project** → **New Project from Git Repository** and paste the repository URL, for example `https://github.com/KateJohnson/PHAR305_Rtutorials`. This copies all of the tutorial files into a new project.
+
+To keep a local copy of your work, select the files in the **Files** pane and click **More** → **Export** to download them.
+
+## 4. Installing and Loading R Packages (All Users)
+
+### 4a. Where to Type R Code
 
 Open **RStudio**. The **Console** pane is on the left side of the window (bottom-left if you have a script open). It shows a `>` prompt. To run a line of code, click in the Console, paste or type the code, and press **Enter**.
 
 ![RStudio window with four labelled panes: Script Editor (top-left), Environment (top-right), Console with the > prompt (bottom-left), and Files / Plots / Packages (bottom-right)](Images/RStudio_Console.png)
 
-### 3b. Check Your R Version
+### 4b. Check Your R Version
 
 Paste this into the Console and press **Enter**:
 
@@ -125,7 +147,7 @@ R.version.string
 
 You should see `R version 4.4.0` or newer. If your version is older, reinstall R using the instructions above.
 
-### 3c. Install R Packages
+### 4c. Install R Packages
 
 Install these packages before the first tutorial:
 
@@ -134,7 +156,7 @@ install.packages(c("tidyverse", "rmarkdown", "knitr"))
 ```
 
 -   **tidyverse** is used in every tutorial.
--   **rmarkdown** and **knitr** let RStudio run and render Quarto documents (`.qmd` files; see [Section 4a](#4a-quarto-documents-qmd)).
+-   **rmarkdown** and **knitr** let RStudio run and render Quarto documents (`.qmd` files; see [Section 5a](#5a-quarto-documents-qmd)).
 
 Some tutorials also use other packages. These are listed at the **top of each tutorial file**. Install them the same way. For example, if a tutorial needs the `broom` package:
 
@@ -149,7 +171,7 @@ You only need to install each package **once** on your computer.
 -   If you are asked **"Do you want to install from sources the packages which need compilation?"**, type `no` and press **Enter**.
 -   Red text during installation is usually just progress information, **not** an error.
 
-### 3d. Load the Packages
+### 4d. Load the Packages
 
 Packages must be loaded at the beginning of **each** R session. Each tutorial file starts with the `library()` lines it needs, for example:
 
@@ -161,13 +183,13 @@ library(broom)
 
 -   You only need to install a package once, but you need to load it each time you start a new R session.
 -   When you load `tidyverse`, it prints a list of attached packages and a **"Conflicts"** section. **This is normal** and means it loaded successfully.
--   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 5b](#5b-problems-installing-or-loading-r-packages).
+-   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 6b](#6b-problems-installing-or-loading-r-packages).
 
-## 4. File Types Used in the Tutorials
+## 5. File Types Used in the Tutorials
 
 The tutorial files will use one or both of these file types. You can open either type in RStudio with **File** → **Open File**, or by clicking the file in the **Files** pane.
 
-### 4a. Quarto Documents (`.qmd`)
+### 5a. Quarto Documents (`.qmd`)
 
 A Quarto document combines **written text** and **R code** in one file. It is useful for tutorials because the instructions, code and results appear together.
 
@@ -177,9 +199,9 @@ A Quarto document combines **written text** and **R code** in one file. It is us
 -   To turn the whole document into a formatted web page (`.html`), click **Render** at the top of the editor.
 -   The **Source** and **Visual** buttons at the top-left of the editor switch between viewing the raw file and a formatted, word-processor-style view. Either view is fine to use.
 
-Quarto is included with RStudio, so you do not need to install it separately. It also needs the `rmarkdown` and `knitr` packages, which you installed in [Section 3c](#3c-install-r-packages). If RStudio asks to install them, click **Yes**.
+Quarto is included with RStudio, so you do not need to install it separately. It also needs the `rmarkdown` and `knitr` packages, which you installed in [Section 4c](#4c-install-r-packages). If RStudio asks to install them, click **Yes**.
 
-### 4b. R Scripts (`.R`)
+### 5b. R Scripts (`.R`)
 
 An R script contains **only R code**. Any notes in the file are written as comments, which start with `#` and are ignored when the code runs.
 
@@ -187,17 +209,17 @@ An R script contains **only R code**. Any notes in the file are written as comme
 -   To run the whole script, click **Source** at the top of the editor.
 -   Results appear in the **Console**, and any plots appear in the **Plots** pane.
 
-### 4c. Other Files You May See
+### 5c. Other Files You May See
 
 -   **`.csv`:** a data file (a spreadsheet saved as plain text). You load these into R with code; you do not need to open them yourself.
 -   **`.Rproj`:** an RStudio project file. Double-clicking it opens RStudio with the project folder set as the working folder, which helps R find the tutorial's data files.
 -   **`.html`:** the web page created when you render a Quarto document. Open it in your web browser.
 
-## 5. Troubleshooting
+## 6. Troubleshooting
 
 For more detailed installation and troubleshooting instructions, see the [Posit RStudio Troubleshooting Guide](https://support.posit.co/hc/en-us/articles/200488498-Troubleshooting-Guide-Using-the-RStudio-IDE)
 
-### 5a. RStudio Will Not Start
+### 6a. RStudio Will Not Start
 
 If RStudio fails to open or cannot detect R:
 
@@ -207,16 +229,16 @@ If RStudio fails to open or cannot detect R:
 4.  **Windows users:** Hold `Ctrl` while opening RStudio to select an installed version of R.
 5.  Restart RStudio and try again.
 
-### 5b. Problems Installing or Loading R Packages
+### 6b. Problems Installing or Loading R Packages
 
 If you cannot install a package such as `tidyverse`:
 
 1.  Confirm that the package name is spelled correctly. Package names are case-sensitive.
-2.  Check your R version with `R.version.string` (see [Section 3b](#3b-check-your-r-version)). If it is older than 4.4.0, download and install the latest version of R from CRAN, then try again.
-3.  Restart RStudio and try installing the required packages again using the instructions in [Section 3c](#3c-install-r-packages).
+2.  Check your R version with `R.version.string` (see [Section 4b](#4b-check-your-r-version)). If it is older than 4.4.0, download and install the latest version of R from CRAN, then try again.
+3.  Restart RStudio and try installing the required packages again using the instructions in [Section 4c](#4c-install-r-packages).
 4.  **Windows users:** Installation can fail if your Windows username contains **spaces or non-English characters**, or if your Documents folder is synced to **OneDrive**. If you see errors mentioning file paths or "lib is not writable", follow the fix in the [UBC MDS Installation Guide (Windows)](https://ubc-mds.github.io/resources_pages/install_ds_stack_windows/#r-rtools-and-rstudio), or ask a TA for help.
 
-### 5c. Dataset or File Not Found
+### 6c. Dataset or File Not Found
 
 If R cannot locate your dataset or project files:
 
@@ -232,7 +254,7 @@ getwd()       # Shows the folder R is currently working in
 list.files()  # Shows the files in that folder
 ```
 
-### 5d. R Code Is Not Working
+### 6d. R Code Is Not Working
 
 If your R code produces an error or does not run as expected:
 
