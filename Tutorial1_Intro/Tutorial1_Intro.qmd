@@ -2,10 +2,7 @@
 title: "Tutorial 1: Getting Started with R, RStudio and Quarto"
 author: "Your Name"
 date: January 11, 2027
-format:
-  html:
-    toc: true
-    embed-resources: true
+format: gfm
 ---
 
 # Welcome
@@ -58,7 +55,17 @@ R prints `[1] 4`. The `[1]` just means "this is the first value of the result".
 
 Code typed in the Console runs once and is **not saved**. Code written in a file (like this one) is saved, so you can run it again later. For the tutorials, write your code in the code chunks in this file.
 
-## 2.2 Create an object and watch the Environment pane
+## 2.2 Run code from this file
+
+Now run the same calculation from the chunk below. Click on the line `2 + 2` and press **Cmd + Return** (Mac) or **Ctrl + Enter** (Windows).
+
+```{r}
+2 + 2
+```
+
+The result appears in two places: directly **below the chunk** in this file, and in the **Console**, where you can see the code that was sent and its output. This is how you will run most of your code in the tutorials.
+
+## 2.3 Create an object and watch the Environment pane
 
 In R, you store a value by giving it a name with the **assignment arrow** `<-`. Run the chunk below, then look at the **Environment** pane (top-right). You should see `dose_mg` listed with the value 500.
 
@@ -73,7 +80,7 @@ You can use the object in calculations. For example, the total dose over 3 doses
 dose_mg * 3 * 7
 ```
 
-## 2.3 Your turn
+## 2.4 Your turn
 
 A town has a population of **25,000** people. Over one year, **150** new cases of type 2 diabetes were diagnosed.
 
@@ -117,11 +124,9 @@ If you prefer, click **Visual** at the top-left of the editor to switch to a wor
 
 R code goes inside **code chunks**. In the **Source** view, a chunk starts with ```` ```{r} ```` and ends with ```` ``` ````:
 
-```` markdown
-```{{r}}
+```{r}
 dose_mg * 2
 ```
-````
 
 To run R code in this worksheet:
 
@@ -132,16 +137,16 @@ Lines beginning with `#` are comments. R ignores these lines, so they can be use
 
 ## 3.4 Render the document
 
-**Rendering** runs the R code in your Quarto document and creates a formatted HTML file containing your text, code, and results.
+**Rendering** runs the R code in your Quarto document and creates a formatted Markdown (`.md`) file containing your text, code, and results. Markdown files display nicely on GitHub.
 
 1. Save your `.qmd` file (**Ctrl + S** on Windows, **Cmd + S** on Mac).
 2. Click **Render** at the top of the RStudio editor.
-3. Once rendering is complete, an HTML document will open displaying your worksheet, code, and results.
-4. The `.html` file will be saved in the same folder as your `.qmd` file.
+3. Once rendering is complete, a preview will open displaying your worksheet, code, and results.
+4. The `.md` file will be saved in the same folder as your `.qmd` file.
 
-**Note:** Saving preserves your editable `.qmd` file, while rendering generates the formatted HTML version.
+**Note:** Saving preserves your editable `.qmd` file, while rendering generates the formatted `.md` version.
 
-If rendering fails, check the error message to identify which code chunk caused the problem.
+The document will **not render if any code chunk produces an error**. If rendering fails, check the error message to identify which code chunk caused the problem, fix it, and render again.
 
 
 # Part 4: Load a Dataset
@@ -168,7 +173,7 @@ A `.csv` (comma-separated values) file is a spreadsheet saved as plain text. Eac
 The `read_csv()` function (from the tidyverse) reads a `.csv` file. We store the result as an object called `bp`.
 
 ```{r}
-bp <- read_csv("data/bp_trial.csv")
+bp <- read_csv("Tutorial1_Intro/data/bp_trial.csv")
 ```
 
 R prints a short summary of the columns it found. `chr` means a column contains text (character) and `dbl` means it contains numbers. `bp` now appears in the **Environment** pane.
@@ -189,12 +194,7 @@ To examine the dataset's structure, run:
 glimpse(bp)
 ```
 
-To see the whole dataset like a spreadsheet, click on `bp` in the **Environment** pane, or run the chunk below.
-
-```{r}
-#| eval: false
-View(bp)
-```
+To see the whole dataset like a spreadsheet, click on `bp` in the **Environment** pane. It opens in a new tab in the Source pane.
 
 ## 4.4 Your Turn
 
@@ -207,39 +207,11 @@ a)  Import `bp_trial.csv` again, but this time save it as an object called `tria
 
 ```
 
-b)  Use `View()` to open `trial_data` in a spreadsheet-like window.
+b)  Click on `trial_data` in the **Environment** pane to view it like a spreadsheet. Then use `glimpse()` to examine its structure.
 
 ```{r}
 # Write your code here
 
-```
-
-
-# Part 5: Solutions to Practice Exercises
-
-**Part 2.3: Calculating Incidence**
-
-```{r}
-new_cases <- 150
-population <- 25000
-new_cases / population * 1000
-```
-
-**Answer:** 6 new cases per 1,000 people per year.
-
-**Part 4.4: Loading and Viewing a Dataset**
-
-**a) Import the dataset**
-
-```{r}
-trial_data <- read_csv("data/bp_trial.csv")
-```
-
-**b) View the dataset**
-
-```{r}
-#| eval: false
-View(trial_data)
 ```
 
 # Wrap-Up
@@ -250,6 +222,6 @@ Before you leave, check that you can:
 -   Identify the four main panes in RStudio.
 -   Run basic R commands and create objects using `<-`.
 -   Run R code chunks in a Quarto document.
--   Render a Quarto document to HTML.
+-   Render a Quarto document to Markdown (`.md`).
 -   Import `bp_trial.csv` using `read_csv()` and locate `bp` in the Environment pane.
--   View and explore the dataset using `View()` and `glimpse()`.
+-   View the dataset from the Environment pane and explore it using `glimpse()`.

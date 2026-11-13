@@ -196,7 +196,7 @@ A Quarto document combines **written text** and **R code** in one file. It is us
 -   The R code is inside **code chunks**, which are grey boxes that start with ```` ```{r} ```` and end with ```` ``` ````. Everything outside a chunk is ordinary text.
 -   To run a whole chunk, click the green **▶ (Run Current Chunk)** button at the top-right of the chunk. The results appear directly below the chunk.
 -   To run a single line, click on that line and press **Ctrl + Enter** (Windows) or **Cmd + Return** (Mac).
--   To turn the whole document into a formatted web page (`.html`), click **Render** at the top of the editor.
+-   To turn the whole document into a formatted Markdown file (`.md`) with your code and results, click **Render** at the top of the editor.
 -   The **Source** and **Visual** buttons at the top-left of the editor switch between viewing the raw file and a formatted, word-processor-style view. Either view is fine to use.
 
 Quarto is included with RStudio, so you do not need to install it separately. It also needs the `rmarkdown` and `knitr` packages, which you installed in [Section 4c](#4c-install-r-packages). If RStudio asks to install them, click **Yes**.
@@ -213,7 +213,7 @@ An R script contains **only R code**. Any notes in the file are written as comme
 
 -   **`.csv`:** a data file (a spreadsheet saved as plain text). You load these into R with code; you do not need to open them yourself.
 -   **`.Rproj`:** an RStudio project file. Double-clicking it opens RStudio with the project folder set as the working folder, which helps R find the tutorial's data files.
--   **`.html`:** the web page created when you render a Quarto document. Open it in your web browser.
+-   **`.md`:** the Markdown file created when you render a Quarto document. It displays as a formatted page on GitHub.
 
 ## 6. Troubleshooting
 
