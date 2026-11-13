@@ -3,10 +3,7 @@ title: "Tutorial 2: Describing Data and Simple Regression"
 subtitle: "PHAR 305: Introduction to Biostatistics"
 author: "Your Name"
 date: January 18, 2027
-format:
-  html:
-    toc: true
-    embed-resources: true
+format: gfm
 ---
 
 # Welcome
@@ -15,9 +12,8 @@ In this tutorial you will:
 
 1.  Turn a clinical question into a **PICO** research question and load a dataset to answer it.
 2.  Calculate summary statistics for a **continuous** and a **categorical** variable.
-3.  Make simple plots of the outcome and the exposure.
-4.  Fit a **linear regression** model with one exposure and no other variables.
-5.  Interpret the effect estimate for the exposure.
+3.  Fit a **linear regression** model with one exposure and no other variables.
+4.  Interpret the effect estimate for the exposure.
 
 # Part 1: The Research Question and the Data
 
@@ -40,7 +36,7 @@ Imagine you are conducting a study comparing these two medication groups among a
 
 ### Your Turn: Identify the PICO Components
 
-Based on the information above, complete the following PICO table.
+Based on the information above, complete the following PICO table. Type your answers in the empty **In this study** column, between the last two `|` symbols on each row. The columns do not need to line up.
 
 | PICO             | In this study |
 |------------------|---------------|
@@ -65,10 +61,6 @@ The file `diabetes_cohort.csv` (in the `data` folder) contains **simulated data*
 | `egfr`               | Kidney function at baseline                    |
 | `prior_cvd`          | History of cardiovascular disease (`Yes`/`No`) |
 | `hba1c_12m`          | HbA1c (%) at 12 months                         |
-| `followup_years`     | Follow-up duration (years)                     |
-| `genital_infections` | Number of genital infections                   |
-
-**Note:** The last two variables are used only in the Supplemental section.
 
 ## 1.4 Read the data into R
 
@@ -77,20 +69,24 @@ diab <- read_csv("data/diabetes_cohort.csv")
 glimpse(diab)
 ```
 
-`diab` now appears in the **Environment** pane. It has 500 rows (patients) and 10 columns.
+`diab` now appears in the **Environment** pane. It has 500 rows (patients) and 8 columns.
 
-## 1.5 Set the comparison group
+## 1.5 Set the reference group
 
-Before running regression, we need to set `drug` as a **categorical variable** (factor) and choose `DPP-4i` as the **reference group** for comparison.
+Before running regression, we need to set `drug` as a **categorical variable** (factor) and choose a **reference group**. The regression will compare the other group against this one.
 
-The code below uses `mutate()` to update the `drug` column. The `|>` symbol is called a **pipe**, which passes the dataset to the next function.
+The choice of reference group is somewhat arbitrary. It does not change the results, only how you interpret them (for example, "SGLT2i was lower than DPP-4i" versus "DPP-4i was higher than SGLT2i"). It makes sense to use the **comparison (C) group from your PICO question**, which here could be `DPP-4i`.
+
+The code below uses `mutate()` to update the `drug` column. The `%>%` symbol is called a **pipe**. It passes the dataset on to the next function. You can type it with **Cmd + Shift + M** (Mac) or **Ctrl + Shift + M** (Windows).
 
 ```{r}
-diab <- diab |>
+diab <- diab %>%
   mutate(drug = factor(drug, levels = c("DPP-4i", "SGLT2i")))
 
 levels(diab$drug)
 ```
+
+`levels()` lists the groups in order. The **first level is the reference group**, so `DPP-4i` is our comparator. If you do not set the levels yourself, R puts them in alphabetical order.
 
 # Part 2: Summary Statistics
 
@@ -98,9 +94,17 @@ levels(diab$drug)
 
 Before analyzing data, we need to understand the different types of variables as each type is summarized differently. **Continuous variables** represent numerical measurements, while **categorical variables** represent groups or categories.
 
+Look back at the `glimpse()` output in 1.4. The label next to each column shows how R stores it:
+
+-   `<dbl>` (double) is a number. These are usually **continuous** variables.
+-   `<chr>` (character) is text. These are usually **categorical** variables.
+-   `<fct>` (factor) is a categorical variable with set levels, like `drug` after 1.5.
+
+**Note:** Always check that the type R uses matches the type you intend. For example, a binary variable coded as `0`/`1` will show up as `<dbl>`, but it is categorical, not continuous. You can convert it to a factor with one line, just as we did for `drug` in 1.5: for example, `diab <- diab %>% mutate(smoker = factor(smoker))`.
+
 ### Your Turn: Identify Variable Types
 
-Based on the variables in `diab`, identify two examples of each variable type and complete the table below.
+Based on the variables in `diab`, identify two examples of each variable type. Type your answers in the empty **Examples in Our Data** column, between the last two `|` symbols on each row (for example, `| variable1, variable2 |`).
 
 | Variable Type | Summarize With | Examples in Our Data |
 |----|----|----|
@@ -120,7 +124,7 @@ The `summarise()` function calculates multiple descriptive statistics and organi
 Run the following code to summarize HbA1c at 12 months:
 
 ```{r}
-diab |>
+diab %>%
   summarise(
     n = n(),
     mean = mean(hba1c_12m),
@@ -133,19 +137,19 @@ diab |>
 
 ## 2.3 Summarizing Data by Treatment Group
 
-For a categorical variable, we count how many patients are in each group. The `count()` function gives the counts, and `mutate()` calculates the percentages.
+For a categorical variable, we count how many patients are in each group. The `count()` function gives the counts, and `mutate()` calculates the percentages. `count()` stores the counts in a new column called `n`, so `n / sum(n) * 100` divides each group's count by the total number of patients.
 
 ```{r}
-diab |>
-  count(drug) |>
+diab %>%
+  count(drug) %>%
   mutate(percent = n / sum(n) * 100)
 ```
 
 We can also summarize the outcome separately for each treatment group. The `group_by()` function divides the data into groups before `summarise()` calculates the statistics.
 
 ```{r}
-diab |>
-  group_by(drug) |>
+diab %>%
+  group_by(drug) %>%
   summarise(
     n = n(),
     mean = mean(hba1c_12m),
@@ -169,73 +173,9 @@ diab |>
 
 ```
 
-# Part 3: Visualize the Outcome and Exposure
+# Part 3: Fit and Interpret a Linear Regression Model
 
-We will use **ggplot2** (part of the tidyverse) to visualize our data. The `ggplot()` function specifies the dataset, `aes()` selects the variables for the axes, `geom_...()` determines the type of plot, and `labs()` adds labels and titles.
-
-## 3.1 Histogram of a Continuous Variable
-
-A **histogram** shows the distribution of a continuous variable.
-
-```{r}
-ggplot(diab, aes(x = hba1c_12m)) +
-  geom_histogram(binwidth = 0.25, fill = "steelblue", colour = "white") +
-  labs(
-    x = "HbA1c at 12 months (%)",
-    y = "Number of patients",
-    title = "Distribution of HbA1c at 12 months"
-  )
-```
-
-## 3.2 Bar Chart of a Categorical Variable
-
-A **bar chart** shows the number of observations in each category.
-
-```{r}
-ggplot(diab, aes(x = drug)) +
-  geom_bar(fill = "steelblue") +
-  labs(
-    x = "Drug started",
-    y = "Number of patients",
-    title = "Patients in Each Drug Group"
-  )
-```
-
-## 3.3 Comparing the Outcome by Treatment Group
-
-A **boxplot** compares the distribution of a continuous outcome across categorical groups. The line inside each box represents the median, while the box represents the interquartile range (IQR).
-
-```{r}
-ggplot(diab, aes(x = drug, y = hba1c_12m)) +
-  geom_boxplot(fill = "steelblue") +
-  labs(
-    x = "Drug started",
-    y = "HbA1c at 12 months (%)",
-    title = "HbA1c at 12 Months by Drug Group"
-  )
-```
-
-The SGLT2i group appears to have a slightly lower HbA1c at 12 months. In Part 4, we will use regression to estimate this difference.
-
-## 3.4 Your Turn
-
-**a)** Create a histogram of `age` with a suitable `binwidth` and axis labels.
-
-```{r}
-# Write your code here
-
-```
-
-**b)** Create a bar chart showing the number of patients in each `sex` category.
-
-```{r}
-# Write your code here
-
-```
-
-# Part 4: Fit a Linear Regression Model
-
-## 4.1 Introduction to Linear Regression
+## 3.1 Introduction to Linear Regression
 
 **Linear regression** is used to examine the relationship between an exposure and a **continuous outcome**.
 
@@ -243,7 +183,7 @@ In this tutorial, we will examine whether the drug started (`drug`) is associate
 
 Since our model includes only one exposure, it provides a **crude (unadjusted) estimate** without accounting for other variables.
 
-## 4.2 Fit the Model
+## 3.2 Fit the Model
 
 In R, the `lm()` function fits a linear regression model. The formula is written as `outcome ~ exposure`.
 
@@ -259,12 +199,12 @@ Use `summary()` to view the regression results:
 summary(model_lm)
 ```
 
-The **Coefficients** table contains the main results:
+The **Coefficients** table contains the main results. Each row is one term in the model, and the **Estimate** column gives its regression coefficient:
 
 -   **(Intercept):** The mean HbA1c in the reference group (`DPP-4i`).
 -   **drugSGLT2i:** The estimated difference in mean HbA1c between the SGLT2i and DPP-4i groups.
--   **Estimate:** The regression coefficient.
--   **Pr(\>\|t\|):** The p-value used to assess statistical significance.
+
+The **Pr(\>\|t\|)** column gives the p-value used to assess statistical significance.
 
 The `tidy()` function from the **broom** package organizes the coefficients, p-values, and 95% confidence intervals (CI) into one table.
 
@@ -272,93 +212,27 @@ The `tidy()` function from the **broom** package organizes the coefficients, p-v
 tidy(model_lm, conf.int = TRUE)
 ```
 
-We will use these results to interpret the association between drug treatment and HbA1c in Part 5.
+## 3.3 Interpret the Results
 
-# Part 5: Interpret the Regression Results
+In linear regression, the **coefficient** for an exposure is the estimated difference in the **mean outcome**, measured in the outcome's original units (here, HbA1c in percentage points):
 
-## 5.1 Understanding the Regression Coefficient
-
-In linear regression, the **coefficient** represents the estimated difference in the mean outcome. For a categorical exposure, we interpret the coefficient relative to the **reference group**.
-
-For example, suppose we compare HbA1c between male and female patients, with **Female** as the reference group. If the coefficient for `sexMale` is **0.20**, we would interpret it as:
-
-> Male patients had a mean HbA1c at 12 months that was **0.20 percentage points higher** than female patients.
+-   For a **continuous** exposure, such as `age`, it is the difference in the mean outcome for each **one-unit increase** in the exposure (for example, per 1 year older).
+-   For a **categorical** exposure, such as `drug`, it is the difference in the mean outcome between that **level** and the **reference group** (for example, SGLT2i compared with DPP-4i).
 
 The **95% confidence interval (CI)** indicates the precision of the estimate, while the **p-value** helps assess statistical significance. A 95% CI that does not include 0 indicates a statistically significant difference at the 0.05 level.
 
-**Note:** Because this is an observational study, we describe the relationship as an **association**, not causation.
 
-## 5.2 Your Turn: Interpret the Results
+### Your Turn: Interpret the Results
 
-Using the regression results from Part 4, write **1–2 sentences** interpreting the association between drug treatment and HbA1c at 12 months. Include the **direction and size of the estimate**, the **reference group**, and whether the association is **statistically significant**.
+Using the `tidy()` results above, write **1–2 sentences** interpreting the association between drug treatment and HbA1c at 12 months. Include the **direction and size of the estimate**, the **reference group**, and whether the association is **statistically significant**.
 
 *Hint: Consider the coefficient, 95% confidence interval, and p-value.*
 
-# Part 6: Solutions to Practice Exercises
+### Interpreting Other Categorical Exposures
 
-**Part 1.2 Formulating a Research Question (PICO)**
+For any categorical exposure, we interpret the coefficient relative to the **reference group**. For example, suppose we compare HbA1c between male and female patients, with **Female** as the reference group. If the coefficient for `sexMale` is **0.20**, we would interpret it as:
 
-| PICO | In this study |
-|----|----|
-| **P**opulation | Adults with type 2 diabetes adding a second drug to metformin |
-| **I**ntervention | Starting an **SGLT2 inhibitor** (SGLT2i) |
-| **C**omparison | Starting a **DPP-4 inhibitor** (DPP-4i) |
-| **O**utcome | **HbA1c** (%) 12 months later |
-
-**Research question:** *Among adults with type 2 diabetes adding a second drug to metformin, is starting an SGLT2 inhibitor, compared with a DPP-4 inhibitor, associated with a different HbA1c at 12 months?*
-
-**Part 2.1: Understanding Variable Types**
-
-| Variable Type | Summarize With | Examples in Our Data |
-|----|----|----|
-| **Continuous** | Mean and standard deviation (SD), or median and interquartile range (IQR) | `hba1c_12m`, `age` |
-| **Categorical** | Counts (n) and percentages (%) | `drug`, `sex`, `prior_cvd` |
-
-**2.4 Your turn**
-
-``` r
-# a) Age
-diab |>
-  summarise(
-    mean   = mean(age),
-    sd     = sd(age),
-    median = median(age),
-    iqr    = IQR(age)
-  )
-
-# b) Prior cardiovascular disease
-diab |>
-  count(prior_cvd) |>
-  mutate(percent = n / sum(n) * 100)
-```
-
-**Part 3.4: Visualizing Variables**
-
-**a) Histogram of Age**
-
-```{r}
-ggplot(diab, aes(x = age)) +
-  geom_histogram(binwidth = 5, fill = "steelblue", colour = "white") +
-  labs(
-    x = "Age (years)",
-    y = "Number of patients"
-  )
-```
-
-**b) Bar Chart of Sex**
-
-```{r}
-ggplot(diab, aes(x = sex)) +
-  geom_bar(fill = "steelblue") +
-  labs(
-    x = "Sex",
-    y = "Number of patients"
-  )
-```
-
-**Part 5.2: Interpreting Regression Results**
-
-Patients who started an SGLT2 inhibitor had a mean HbA1c at 12 months that was **0.27 percentage points lower** than patients who started a DPP-4 inhibitor (95% CI: −0.42 to −0.11; p = 0.0007). This association was **statistically significant** because the 95% CI did not include 0 and the p-value was below 0.05.
+> Male patients had a mean HbA1c at 12 months that was **0.20 percentage points higher** than female patients.
 
 # Wrap-Up
 
@@ -366,6 +240,5 @@ Before you leave, check that you can:
 
 -   Write a research question in PICO form and identify the exposure and outcome
 -   Summarize a continuous variable (mean, SD, median, IQR) and a categorical variable (n, %)
--   Make a histogram, a boxplot and a bar chart with `ggplot()`
 -   Fit a linear regression with `lm()` and view the results with `tidy()`
 -   Interpret the effect estimate, its 95% confidence interval and its p-value

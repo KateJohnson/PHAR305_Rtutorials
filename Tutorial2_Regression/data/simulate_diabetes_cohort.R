@@ -41,20 +41,12 @@ drug <- ifelse(sglt2 == 1, "SGLT2i", "DPP-4i")
 hba1c_12m <- round(1.6 + 0.72 * baseline_hba1c - 0.45 * sglt2 +
                    0.005 * (age - 62) + rnorm(n, 0, 0.65), 1)
 
-# --- Supplemental outcome: genital infections (count; Poisson regression) ----
-# Follow-up time varies between 6 months and 3 years.
-# True rate ratio for SGLT2i vs DPP-4i: 2.8.
-followup_years <- round(runif(n, 0.5, 3), 2)
-rate <- exp(log(0.06) + log(2.8) * sglt2 + 0.5 * (sex == "Female") +
-            0.2 * (baseline_hba1c - 8.3))
-genital_infections <- rpois(n, rate * followup_years)
-
 # --- Combine into one dataset and save ---------------------------------------
 diabetes_cohort <- data.frame(
   patient_id = sprintf("D%03d", 1:n),
   drug, age, sex, baseline_hba1c, egfr,
   prior_cvd = ifelse(prior_cvd == 1, "Yes", "No"),
-  hba1c_12m, followup_years, genital_infections
+  hba1c_12m
 )
 diabetes_cohort <- diabetes_cohort[sample(n), ]  # shuffle the row order
 
