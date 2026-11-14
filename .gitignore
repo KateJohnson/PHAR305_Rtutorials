@@ -2,3 +2,8 @@
 .Rhistory
 .RData
 .Ruserdata
+.DS_Store
+
+# Quarto preview files (we publish the rendered .md only)
+*.html
+*_files/libs/
