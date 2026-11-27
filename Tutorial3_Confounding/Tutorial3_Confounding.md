@@ -36,11 +36,11 @@ library(tidyverse)
 ```
 
     ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
-    ✔ dplyr     1.2.0     ✔ readr     2.1.5
-    ✔ forcats   1.0.0     ✔ stringr   1.5.1
-    ✔ ggplot2   4.0.1     ✔ tibble    3.3.0
-    ✔ lubridate 1.9.4     ✔ tidyr     1.3.2
-    ✔ purrr     1.2.0     
+    ✔ dplyr     1.2.0     ✔ readr     2.2.0
+    ✔ forcats   1.0.1     ✔ stringr   1.6.0
+    ✔ ggplot2   4.0.2     ✔ tibble    3.3.1
+    ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+    ✔ purrr     1.2.1     
     ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
     ✖ dplyr::filter() masks stats::filter()
     ✖ dplyr::lag()    masks stats::lag()
@@ -110,12 +110,12 @@ the table below. Explain how each variable might influence both drug
 choice and HbA1c at 12 months, and consider why ignoring these
 differences could lead to a misleading treatment comparison.
 
-| Variable                                   | Influence on drug choice                                                                         | Influence on HbA1c at 12 months                                                                       |
-|--------------------------------------------|--------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| Variable | Influence on drug choice | Influence on HbA1c at 12 months |
+|----|----|----|
 | **Prior cardiovascular disease (Example)** | Doctors may prefer an SGLT2i for patients with prior CVD because of its cardiovascular benefits. | Prior CVD may reflect more advanced disease and other health conditions that affect glycemic control. |
-| **Age**                                    |                                                                                                  |                                                                                                       |
-| **eGFR (kidney function)**                 |                                                                                                  |                                                                                                       |
-| **Baseline HbA1c**                         |                                                                                                  |                                                                                                       |
+| **Age** |  |  |
+| **eGFR (kidney function)** |  |  |
+| **Baseline HbA1c** |  |  |
 
 ## 2.3 Beyond the Dataset
 
@@ -195,13 +195,22 @@ rather than on differences observed in a single dataset.
 Let’s explore how **age (continuous)** and **prior cardiovascular
 disease (categorical)** relate to drug choice and HbA1c at 12 months.
 
+Before creating our plots, let’s create a folder called `plot` to store
+our visualizations.
+
+``` r
+dir.create("plot", showWarnings = FALSE)
+```
+
+We will use `ggsave()` to save each plot as an image file.
+
 ### A. Age vs. Drug Choice (Exposure)
 
 A **boxplot** compares the distribution of age between the two drug
 groups.
 
 ``` r
-ggplot(diab, aes(x = drug, y = age)) +
+plot_age_drug <- ggplot(diab, aes(x = drug, y = age)) +
   geom_boxplot(fill = "orange") +
   labs(
     x = "Drug started",
@@ -209,13 +218,29 @@ ggplot(diab, aes(x = drug, y = age)) +
     title = "Age by Drug Group"
   ) +
   theme_minimal()
+
+plot_age_drug
 ```
 
-![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-5-1.png)
+![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-6-1.png)
 
-**Interpretation:** Patients who started an SGLT2i were generally
-younger than those who started a DPP-4i (mean 60.6 vs. 64.2 years),
-suggesting an association between age and drug choice.
+``` r
+ggsave(
+  filename = "plot/age_by_drug.png",
+  plot = plot_age_drug,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+**Practice Exercise:**
+
+Based on the boxplot, compare the distribution of age between the two
+drug groups. What does this suggest about the relationship between age
+and drug choice?
+
+*Write your answer here.*
 
 ### B. Prior CVD vs. Drug Choice (Exposure)
 
@@ -223,7 +248,7 @@ A **proportional stacked bar chart** compares the proportion of patients
 with and without prior CVD across drug groups.
 
 ``` r
-ggplot(diab, aes(x = drug, fill = prior_cvd)) +
+plot_cvd_drug <- ggplot(diab, aes(x = drug, fill = prior_cvd)) +
   geom_bar(position = "fill") +
   labs(
     x = "Drug started",
@@ -232,13 +257,29 @@ ggplot(diab, aes(x = drug, fill = prior_cvd)) +
     title = "Prior CVD by Drug Group"
   ) +
   theme_minimal()
+
+plot_cvd_drug
 ```
 
-![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-6-1.png)
+![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-7-1.png)
 
-**Interpretation:** A higher proportion of patients in the SGLT2i group
-had prior CVD compared with the DPP-4i group (27% vs. 16%), suggesting
-an association between prior CVD and drug choice.
+``` r
+ggsave(
+  filename = "plot/prior_cvd_by_drug.png",
+  plot = plot_cvd_drug,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+**Practice Exercise:**
+
+Which drug group has a higher proportion of patients with prior CVD?
+What does this suggest about the relationship between prior CVD and drug
+choice?
+
+*Write your answer here.*
 
 ### C. Age vs. HbA1c at 12 Months (Outcome)
 
@@ -246,7 +287,7 @@ A **scatterplot** shows the relationship between two continuous
 variables.
 
 ``` r
-ggplot(diab, aes(x = age, y = hba1c_12m)) +
+plot_age_hba1c <- ggplot(diab, aes(x = age, y = hba1c_12m)) +
   geom_point(alpha = 0.4) +
   geom_smooth(method = "lm", se = FALSE) +
   labs(
@@ -255,15 +296,32 @@ ggplot(diab, aes(x = age, y = hba1c_12m)) +
     title = "Age vs. HbA1c at 12 Months"
   ) +
   theme_minimal()
+
+plot_age_hba1c
 ```
 
     `geom_smooth()` using formula = 'y ~ x'
 
-![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-7-1.png)
+![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-8-1.png)
 
-**Interpretation:** The scatterplot shows a weak positive relationship
-between age and HbA1c at 12 months. Older patients tended to have
-slightly higher HbA1c at 12 months.
+``` r
+ggsave(
+  filename = "plot/age_vs_hba1c.png",
+  plot = plot_age_hba1c,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+    `geom_smooth()` using formula = 'y ~ x'
+
+**Practice Exercise:**
+
+Describe the direction and strength of the relationship between age and
+HbA1c at 12 months. What does the fitted regression line suggest?
+
+*Write your answer here.*
 
 ### D. Prior CVD vs. HbA1c at 12 Months (Outcome)
 
@@ -271,7 +329,7 @@ A **boxplot** compares HbA1c at 12 months between patients with and
 without prior CVD.
 
 ``` r
-ggplot(diab, aes(x = prior_cvd, y = hba1c_12m)) +
+plot_cvd_hba1c <- ggplot(diab, aes(x = prior_cvd, y = hba1c_12m)) +
   geom_boxplot(fill = "orange") +
   labs(
     x = "Prior CVD",
@@ -279,29 +337,49 @@ ggplot(diab, aes(x = prior_cvd, y = hba1c_12m)) +
     title = "HbA1c at 12 Months by Prior CVD"
   ) +
   theme_minimal()
+
+plot_cvd_hba1c
 ```
 
-![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-8-1.png)
+![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-9-1.png)
 
-**Interpretation:** Patients with prior CVD tended to have slightly
-lower HbA1c at 12 months than patients without prior CVD (median 7.1%
-vs. 7.3%), suggesting an association between prior CVD and the outcome.
+``` r
+ggsave(
+  filename = "plot/hba1c_by_prior_cvd.png",
+  plot = plot_cvd_hba1c,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+**Practice Exercise:**
+
+Compare HbA1c at 12 months between patients with and without prior CVD.
+What does this suggest about the relationship between prior CVD and the
+outcome?
+
+*Write your answer here.*
 
 ## 3.3 Interpreting the Findings
 
-From our plots, we observed that:
+We have now visualized the relationships between two potential
+confounders, the exposure, and the outcome.
 
-- Patients who started an SGLT2i were generally **younger** than those
-  who started a DPP-4i.
-- Older age was associated with **higher HbA1c at 12 months**.
-- Patients who started an SGLT2i were **more likely to have prior CVD**,
-  and prior CVD was associated with slightly **lower HbA1c at 12
-  months**.
+Recall that a potential confounder:
 
-Because age and prior CVD may each influence both drug choice and HbA1c
-at 12 months, they are **potential confounders**. Differences in these
-characteristics between the treatment groups could therefore distort the
-crude association.
+- Is associated with the exposure.
+- Influences or is associated with the outcome.
+- Is not an intermediate variable on the causal pathway between the
+  exposure and the outcome.
+
+**Practice Exercise:**
+
+Based on the four plots above, explain why age and prior CVDmay be
+potential confounders of the association between drug choice and HbA1c
+at 12 months. (3–4 sentences)
+
+*Write your answer here.*
 
 # Part 4: Adjusting for Confounders Using Regression
 
@@ -345,15 +423,17 @@ The coefficient for `drugSGLT2i` represents the **adjusted mean
 difference in HbA1c at 12 months** between patients starting an SGLT2i
 and those starting a DPP-4i, holding the other variables constant.
 
-**Interpretation of the Adjusted Exposure Effect:**
+**Practice Exercise:**
 
-After adjusting for age, eGFR, and prior CVD, patients who started an
-SGLT2i had a mean HbA1c at 12 months that was **0.21 percentage points
-lower** than those who started a DPP-4i (95% CI −0.37 to −0.05; p =
-0.009).
+Interpret the coefficient for `drugSGLT2i` from the adjusted model. In
+your interpretation, include:
 
-The association remained statistically significant because the 95%
-confidence interval excludes 0 and the p-value is below 0.05.
+- The magnitude and direction of the adjusted mean difference.
+- The 95% confidence interval.
+- The p-value and statistical significance.
+- The variables adjusted for in the model.
+
+*Write your answer here.*
 
 ## 4.2 Compare Crude and Adjusted Estimates
 
@@ -392,18 +472,38 @@ The dashed line at 0 represents **no difference** between the drug
 groups.
 
 ``` r
-ggplot(comparison, aes(x = estimate, y = model)) +
+plot_comparison <- ggplot(comparison, aes(x = estimate, y = model)) +
   geom_pointrange(aes(xmin = conf.low, xmax = conf.high)) +
   geom_vline(xintercept = 0, linetype = "dashed") +
   labs(
-    x = "Mean Difference in HbA1c at 12 Months (%)",
+    x = "Mean Difference in HbA1c at 12 Months (percentage points)",
     y = "Model",
     title = "Crude vs. Adjusted Association"
   ) +
   theme_minimal()
+
+plot_comparison
 ```
 
-![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-12-1.png)
+![](Tutorial3_Confounding_files/figure-commonmark/unnamed-chunk-13-1.png)
+
+``` r
+ggsave(
+  filename = "plot/crude_vs_adjusted.png",
+  plot = plot_comparison,
+  width = 7,
+  height = 5,
+  dpi = 300
+)
+```
+
+**Practice Exercise:**
+
+Based on the coefficient plot, which estimate is closer to the dashed
+line at 0? Do either of the 95% confidence intervals cross 0? What does
+this tell you about the statistical significance of each association?
+
+*Write your answer here.*
 
 # Part 5: Interpreting the Results
 
@@ -413,18 +513,20 @@ compare the results and consider what they mean.
 ## 5.1 Comparing Crude and Adjusted Estimates
 
 **Question 1:** Compare the crude and adjusted estimates for SGLT2i
-versus DPP-4i. Explain how adjustment changed the magnitude and
-direction of the estimated association (toward or away from 0), and
-whether the conclusion about statistical significance changed. Interpret
-the 95% confidence intervals and p-values. (4–5 sentences)
+versus DPP-4i. Explain whether adjustment changed the magnitude of the
+estimated association (toward or away from 0), whether its direction
+changed, and whether the conclusion about statistical significance
+changed.
+
+Interpret the 95% confidence intervals and p-values. (4–5 sentences)
 
 *Write your answer here.*
 
 ## 5.2 Understanding Confounding
 
 **Question 2:** Why is the adjusted model generally more appropriate
-than the crude model for estimating the effect of drug choice on HbA1c
-at 12 months in this observational study? (2–3 sentences)
+than the crude model for estimating the association between drug choice
+and HbA1c at 12 months in this observational study? (2–3 sentences)
 
 *Write your answer here.*
 
@@ -436,8 +538,8 @@ Key messages:
   identify confounders with causal reasoning (a DAG), not by whether an
   estimate changes or by a p-value.
 - **Adjusting** for confounders in regression **closes** the confounding
-  paths. The difference between the crude and adjusted estimates
-  **shows** how much confounding there was in that dataset.
+  paths. The difference between the crude and adjusted estimates may
+  reflect confounding by the variables included in the adjusted model.
 - Confounding can push an estimate **toward or away from** the null. In
   our data, adjusting for age, eGFR, and prior CVD moved the estimate
   toward the null (from −0.27 to −0.21).
