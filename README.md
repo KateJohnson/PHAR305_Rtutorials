@@ -156,7 +156,7 @@ install.packages(c("tidyverse", "rmarkdown", "knitr"))
 ```
 
 -   **tidyverse** is used in every tutorial.
--   **rmarkdown** and **knitr** let RStudio run and render Quarto documents (`.qmd` files; see [Section 5a](#5a-quarto-documents-qmd)).
+-   **rmarkdown** and **knitr** let RStudio run and render Quarto documents (`.qmd` files; see [Section 6a](#6a-quarto-documents-qmd)).
 
 Some tutorials also use other packages. These are listed at the **top of each tutorial file**. Install them the same way. For example, if a tutorial needs the `broom` package:
 
@@ -183,13 +183,30 @@ library(broom)
 
 -   You only need to install a package once, but you need to load it each time you start a new R session.
 -   When you load `tidyverse`, it prints a list of attached packages and a **"Conflicts"** section. **This is normal** and means it loaded successfully.
--   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 6b](#6b-problems-installing-or-loading-r-packages).
+-   If loading failed, you will see a message like `Error in library(tidyverse) : there is no package called 'tidyverse'`. If so, see [Troubleshooting 7b](#7b-problems-installing-or-loading-r-packages).
 
-## 5. File Types Used in the Tutorials
+## 5. Downloading the Tutorial Files
+
+1.  Go to this repository: <https://github.com/KateJohnson/PHAR305_Rtutorials>
+2.  Click the green **Code** button at the top right, then click **Download ZIP**. This downloads a copy of all the tutorial files.
+3.  Unzip the downloaded file:
+    -   **Mac:** Double-click the `.zip` file in your **Downloads** folder.
+    -   **Windows:** Right-click the `.zip` file and choose **Extract All**. R cannot read files that are still inside a ZIP folder.
+
+    The unzipped folder is called **`PHAR305_Rtutorials-main`**.
+4.  Move the whole unzipped folder out of **Downloads** to where you keep your class materials (for example, a PHAR 305 folder in Documents).
+5.  Open the folder and double-click **`PHAR305_Rtutorials.Rproj`**. This opens RStudio with the tutorial folder ready to use.
+6.  In the RStudio **Files** pane, open the folder for the tutorial you are working on (for example, `Tutorial1_Intro`) and click the `.qmd` file to open it.
+
+Keep each tutorial's `.qmd` file in its own folder, next to its `data` folder. The tutorial code looks for the data in that `data` folder.
+
+**Using Posit Cloud?** See [Section 3b](#3b-getting-files-into-posit-cloud) instead.
+
+## 6. File Types Used in the Tutorials
 
 The tutorial files will use one or both of these file types. You can open either type in RStudio with **File** → **Open File**, or by clicking the file in the **Files** pane.
 
-### 5a. Quarto Documents (`.qmd`)
+### 6a. Quarto Documents (`.qmd`)
 
 A Quarto document combines **written text** and **R code** in one file. It is useful for tutorials because the instructions, code and results appear together.
 
@@ -201,7 +218,7 @@ A Quarto document combines **written text** and **R code** in one file. It is us
 
 Quarto is included with RStudio, so you do not need to install it separately. It also needs the `rmarkdown` and `knitr` packages, which you installed in [Section 4c](#4c-install-r-packages). If RStudio asks to install them, click **Yes**.
 
-### 5b. R Scripts (`.R`)
+### 6b. R Scripts (`.R`)
 
 An R script contains **only R code**. Any notes in the file are written as comments, which start with `#` and are ignored when the code runs.
 
@@ -209,17 +226,17 @@ An R script contains **only R code**. Any notes in the file are written as comme
 -   To run the whole script, click **Source** at the top of the editor.
 -   Results appear in the **Console**, and any plots appear in the **Plots** pane.
 
-### 5c. Other Files You May See
+### 6c. Other Files You May See
 
 -   **`.csv`:** a data file (a spreadsheet saved as plain text). You load these into R with code; you do not need to open them yourself.
 -   **`.Rproj`:** an RStudio project file. Double-clicking it opens RStudio with the project folder set as the working folder, which helps R find the tutorial's data files.
 -   **`.md`:** the Markdown file created when you render a Quarto document. It displays as a formatted page on GitHub.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 For more detailed installation and troubleshooting instructions, see the [Posit RStudio Troubleshooting Guide](https://support.posit.co/hc/en-us/articles/200488498-Troubleshooting-Guide-Using-the-RStudio-IDE)
 
-### 6a. RStudio Will Not Start
+### 7a. RStudio Will Not Start
 
 If RStudio fails to open or cannot detect R:
 
@@ -229,7 +246,7 @@ If RStudio fails to open or cannot detect R:
 4.  **Windows users:** Hold `Ctrl` while opening RStudio to select an installed version of R.
 5.  Restart RStudio and try again.
 
-### 6b. Problems Installing or Loading R Packages
+### 7b. Problems Installing or Loading R Packages
 
 If you cannot install a package such as `tidyverse`:
 
@@ -238,7 +255,7 @@ If you cannot install a package such as `tidyverse`:
 3.  Restart RStudio and try installing the required packages again using the instructions in [Section 4c](#4c-install-r-packages).
 4.  **Windows users:** Installation can fail if your Windows username contains **spaces or non-English characters**, or if your Documents folder is synced to **OneDrive**. If you see errors mentioning file paths or "lib is not writable", follow the fix in the [UBC MDS Installation Guide (Windows)](https://ubc-mds.github.io/resources_pages/install_ds_stack_windows/#r-rtools-and-rstudio), or ask a TA for help.
 
-### 6c. Dataset or File Not Found
+### 7c. Dataset or File Not Found
 
 If R cannot locate your dataset or project files:
 
@@ -254,7 +271,7 @@ getwd()       # Shows the folder R is currently working in
 list.files()  # Shows the files in that folder
 ```
 
-### 6d. R Code Is Not Working
+### 7d. R Code Is Not Working
 
 If your R code produces an error or does not run as expected:
 

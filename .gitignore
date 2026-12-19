@@ -7,3 +7,6 @@
 # Quarto preview files (we publish the rendered .md only)
 *.html
 *_files/libs/
+
+# Solution files: kept locally, not published until after each session
+*_SolutionVersion*

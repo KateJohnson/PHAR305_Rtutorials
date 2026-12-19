@@ -173,7 +173,7 @@ A `.csv` (comma-separated values) file is a spreadsheet saved as plain text. Eac
 The `read_csv()` function (from the tidyverse) reads a `.csv` file. We store the result as an object called `bp`.
 
 ```{r}
-bp <- read_csv("Tutorial1_Intro/data/bp_trial.csv")
+bp <- read_csv("data/bp_trial.csv")
 ```
 
 R prints a short summary of the columns it found. `chr` means a column contains text (character) and `dbl` means it contains numbers. `bp` now appears in the **Environment** pane.
